@@ -2,8 +2,8 @@ import { MetadataRoute } from 'next'
  
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Reflect Mental Health Companion',
-    short_name: 'Reflect',
+    name: 'AiCoax Mental Health Companion',
+    short_name: 'AiCoax',
     description: 'Evidence-based mental health support, psychoeducation, and behavioral change tools — powered by AI, guided by ethics.',
     start_url: '/',
     display: 'standalone',

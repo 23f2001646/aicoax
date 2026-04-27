@@ -27,18 +27,18 @@ const PROMPTS = [
 
 function getEntries(): JournalEntry[] {
   if (typeof window === "undefined") return [];
-  try { return JSON.parse(localStorage.getItem("reflect_journal") || "[]"); } catch { return []; }
+  try { return JSON.parse(localStorage.getItem("aicoax_journal") || "[]"); } catch { return []; }
 }
 
 function saveEntry(entry: JournalEntry) {
   const entries = getEntries();
   entries.unshift(entry);
-  localStorage.setItem("reflect_journal", JSON.stringify(entries.slice(0, 50)));
+  localStorage.setItem("aicoax_journal", JSON.stringify(entries.slice(0, 50)));
 }
 
 function deleteEntry(id: string) {
   const entries = getEntries().filter((e) => e.id !== id);
-  localStorage.setItem("reflect_journal", JSON.stringify(entries));
+  localStorage.setItem("aicoax_journal", JSON.stringify(entries));
 }
 
 export default function JournalPage() {
@@ -163,7 +163,7 @@ export default function JournalPage() {
                     className="bg-slate-900 border border-slate-700 rounded-xl p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <Sparkles className="w-4 h-4 text-violet-400" />
-                      <span className="text-xs font-medium text-violet-400">Reflect&apos;s insight</span>
+                      <span className="text-xs font-medium text-violet-400">AiCoax insight</span>
                     </div>
                     <p className="text-sm text-slate-300 leading-relaxed">{reflection}</p>
                   </motion.div>

@@ -128,7 +128,7 @@ export default function CrisisPage() {
         <div className="bg-amber-900/20 border border-amber-700/30 rounded-xl p-4">
           <div className="flex items-center gap-2 mb-2">
             <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <p className="text-sm font-semibold text-amber-300">Reflect is not a crisis service</p>
+            <p className="text-sm font-semibold text-amber-300">AiCoax is not a crisis service</p>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">
             I&apos;m an AI companion that can listen and help with everyday mental health.
@@ -139,7 +139,7 @@ export default function CrisisPage() {
 
         <div className="text-center">
           <Link href="/" className="text-teal-400 hover:text-teal-300 text-sm flex items-center justify-center gap-1 transition-colors">
-            <ExternalLink className="w-4 h-4" /> Back to Reflect companion
+            <ExternalLink className="w-4 h-4" /> Back to AiCoax companion
           </Link>
         </div>
       </main>

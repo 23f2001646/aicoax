@@ -49,8 +49,8 @@ export default function DashboardPage() {
     setStreak(s);
 
     try {
-      setJournalCount(JSON.parse(localStorage.getItem("reflect_journal") || "[]").length);
-      setCbtCount(JSON.parse(localStorage.getItem("reflect_cbt") || "[]").length);
+      setJournalCount(JSON.parse(localStorage.getItem("aicoax_journal") || "[]").length);
+      setCbtCount(JSON.parse(localStorage.getItem("aicoax_cbt") || "[]").length);
     } catch {}
   }, []);
 
@@ -154,7 +154,7 @@ export default function DashboardPage() {
 
         <div className="bg-amber-950/20 border border-amber-900/30 rounded-xl p-4 text-center">
           <p className="text-xs text-amber-700/80 leading-relaxed">
-            Reflect is a mental wellness companion — not a medical tool.
+            AiCoax is a mental wellness companion — not a medical tool.
             <Link href="/crisis" className="underline ml-1">Crisis resources →</Link>
           </p>
         </div>

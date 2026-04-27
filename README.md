@@ -1,4 +1,4 @@
-# 🧠 Reflect — AI Mental Health Companion
+# 🧠 AiCoax — AI Mental Health Companion
 
 > **Hackathon Track 2.2 — Neuroscience & Mental Health**  
 > Built with Next.js 16 · Claude API · Framer Motion · Web Speech API
@@ -7,7 +7,7 @@
 
 ## ✨ What is Reflect?
 
-Reflect is a full-stack AI mental wellness companion that combines evidence-based tools with a deeply human AI friend experience. It bridges the gap between emotional struggle and real professional help — available 24/7, stigma-free, and in your language.
+AiCoax is a full-stack AI mental wellness companion that combines evidence-based tools with a deeply human AI friend experience. It bridges the gap between emotional struggle and real professional help — available 24/7, stigma-free, and in your language.
 
 > **Not a therapist. Not just a chatbot. A companion when it matters most.**
 
@@ -131,7 +131,7 @@ Maya responds in natural conversational style in each language — Hinglish for 
 
 ```bash
 # 1. Clone and install
-cd reflect
+cd aicoax
 npm install
 
 # 2. Add environment variable

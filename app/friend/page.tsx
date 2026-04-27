@@ -79,7 +79,7 @@ export default function FriendPage() {
   // Load chat history
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("reflect_maya");
+      const saved = localStorage.getItem("aicoax_maya");
       if (saved) {
         const parsed: Message[] = JSON.parse(saved);
         setMessages(parsed);
@@ -96,7 +96,7 @@ export default function FriendPage() {
     if (hasGreetedRef.current) return;
     hasGreetedRef.current = true;
     // Only greet on a fresh session (no saved history loaded yet)
-    const hasSaved = !!localStorage.getItem("reflect_maya");
+    const hasSaved = !!localStorage.getItem("aicoax_maya");
     if (hasSaved) { setPose("sitting"); return; }
 
     let i = 0;
@@ -125,7 +125,7 @@ export default function FriendPage() {
 
   // Save chat history
   useEffect(() => {
-    if (messages.length > 0) localStorage.setItem("reflect_maya", JSON.stringify(messages.slice(-60)));
+    if (messages.length > 0) localStorage.setItem("aicoax_maya", JSON.stringify(messages.slice(-60)));
   }, [messages]);
 
   useEffect(() => {
@@ -299,7 +299,7 @@ export default function FriendPage() {
     window.speechSynthesis?.cancel();
     setMessages([]); setShowStarters(true);
     setEmotion("neutral"); setSpeaking(false);
-    localStorage.removeItem("reflect_maya");
+    localStorage.removeItem("aicoax_maya");
   };
 
   const toggleVoice = () => {

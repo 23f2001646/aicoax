@@ -47,14 +47,14 @@ export default function Home() {
   useEffect(() => {
     setIsClient(true);
     try {
-      const saved = localStorage.getItem("reflect_chat_main");
+      const saved = localStorage.getItem("aicoax_chat_main");
       if (saved) setMessages(JSON.parse(saved));
     } catch {}
   }, []);
 
   useEffect(() => {
     if (messages.length > 0) {
-      localStorage.setItem("reflect_chat_main", JSON.stringify(messages));
+      localStorage.setItem("aicoax_chat_main", JSON.stringify(messages));
     }
   }, [messages]);
 
@@ -135,7 +135,7 @@ export default function Home() {
             <div className="absolute inset-0 rounded-xl bg-teal-400/20 animate-ping" />
           </div>
           <div>
-            <h1 className="font-bold text-white text-sm leading-none">Reflect</h1>
+            <h1 className="font-bold text-white text-sm leading-none">AiCoax</h1>
             <p className="text-[10px] text-slate-500">AI Companion · Not a therapist</p>
           </div>
         </div>
@@ -184,7 +184,7 @@ export default function Home() {
                   <Heart className="w-8 h-8 text-white" fill="white" />
                 </div>
               </div>
-              <h2 className="text-2xl font-bold text-white mb-2">Hi, I&apos;m Reflect</h2>
+              <h2 className="text-2xl font-bold text-white mb-2">Hi, I&apos;m AiCoax</h2>
               <p className="text-slate-400 text-sm leading-relaxed max-w-sm mx-auto">
                 A safe space to talk through what you&apos;re feeling. I listen without judgment,
                 help you understand your mind, and share evidence-based coping tools.

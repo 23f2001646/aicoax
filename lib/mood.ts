@@ -7,7 +7,7 @@ export interface MoodEntry {
 
 export function getMoods(): MoodEntry[] {
   if (typeof window === "undefined") return [];
-  try { return JSON.parse(localStorage.getItem("reflect_moods") || "[]"); } catch { return []; }
+  try { return JSON.parse(localStorage.getItem("aicoax_moods") || "[]"); } catch { return []; }
 }
 
 export function saveMood(entry: MoodEntry) {
@@ -16,7 +16,7 @@ export function saveMood(entry: MoodEntry) {
   const today = new Date().toDateString();
   const filtered = moods.filter((m) => new Date(m.date).toDateString() !== today);
   filtered.push(entry);
-  localStorage.setItem("reflect_moods", JSON.stringify(filtered.slice(-90)));
+  localStorage.setItem("aicoax_moods", JSON.stringify(filtered.slice(-90)));
 }
 
 export function getTodayMood(): MoodEntry | null {

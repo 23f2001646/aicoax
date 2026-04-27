@@ -74,9 +74,9 @@ export default function BurnoutPage() {
     const data = await res.json();
     
     // Save to localStorage
-    const savedResults = JSON.parse(localStorage.getItem("reflect_burnout") || "[]");
+    const savedResults = JSON.parse(localStorage.getItem("aicoax_burnout") || "[]");
     savedResults.unshift({ id: Date.now().toString(), date: new Date().toISOString(), ...data });
-    localStorage.setItem("reflect_burnout", JSON.stringify(savedResults.slice(0, 20)));
+    localStorage.setItem("aicoax_burnout", JSON.stringify(savedResults.slice(0, 20)));
 
     setResult(data);
     setStep("result");

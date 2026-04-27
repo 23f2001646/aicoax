@@ -5,7 +5,7 @@ import "./globals.css";
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Reflect — Your Mental Health Companion",
+  title: "AiCoax — Your Mental Health Companion",
   description: "Evidence-based mental health support, psychoeducation, and behavioral change tools — powered by AI, guided by ethics.",
 };
 

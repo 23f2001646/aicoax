@@ -84,9 +84,9 @@ export default function CBTPage() {
     if (data.error) { setError("Couldn't analyze. Try again."); setStep("form"); return; }
     
     // Save to localStorage
-    const savedResults = JSON.parse(localStorage.getItem("reflect_cbt") || "[]");
+    const savedResults = JSON.parse(localStorage.getItem("aicoax_cbt") || "[]");
     savedResults.unshift({ id: Date.now().toString(), date: new Date().toISOString(), ...data });
-    localStorage.setItem("reflect_cbt", JSON.stringify(savedResults.slice(0, 50)));
+    localStorage.setItem("aicoax_cbt", JSON.stringify(savedResults.slice(0, 50)));
 
     setResult(data);
     setStep("result");
