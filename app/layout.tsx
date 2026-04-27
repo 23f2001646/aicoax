@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
+import { AppProviders } from "@/components/AppProviders";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
@@ -18,8 +19,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geist.variable} h-full antialiased`}>
-      <body className="min-h-full bg-slate-950 text-white">{children}</body>
+    <html lang="en" data-theme="dark" className={`${geist.variable} h-full antialiased`}>
+      <body className="min-h-full text-white" style={{ background: "transparent" }}>
+        <AppProviders>{children}</AppProviders>
+      </body>
     </html>
   );
 }

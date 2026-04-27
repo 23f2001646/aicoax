@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowLeft, Heart, Brain, Wind, BookOpen, TrendingDown, PenLine, AlertTriangle, Flame } from "lucide-react";
 import { getMoods } from "@/lib/mood";
+import { useApp } from "@/components/AppProviders";
 
 const TOOLS = [
   { href: "/friend",     emoji: "🧡",  label: "Maya",        sub: "Your AI best friend",          color: "from-pink-600 to-rose-600",     border: "border-pink-700/40"   },
@@ -14,6 +15,7 @@ const TOOLS = [
   { href: "/cbt",        icon: Brain,  label: "CBT",         sub: "Reframe unhelpful thoughts",    color: "from-amber-600 to-orange-600",  border: "border-amber-700/40"  },
   { href: "/burnout",    icon: TrendingDown, label: "Burnout", sub: "Check your burnout level",   color: "from-orange-600 to-red-600",    border: "border-orange-700/40" },
   { href: "/journal",    icon: PenLine, label: "Journal",    sub: "Write with AI insight",         color: "from-indigo-600 to-blue-600",   border: "border-indigo-700/40" },
+  { href: "/report",     emoji: "📊",  label: "Report",      sub: "AI wellbeing insights",         color: "from-purple-600 to-violet-600", border: "border-purple-700/40" },
   { href: "/crisis",     icon: AlertTriangle, label: "Crisis", sub: "Real human support",         color: "from-red-600 to-red-700",       border: "border-red-700/40"    },
 ];
 
@@ -27,6 +29,7 @@ function moodColor(s: number) {
 const EMOJI: Record<number, string> = {1:"😔",2:"😢",3:"😞",4:"😕",5:"😐",6:"🙂",7:"😊",8:"😄",9:"😁",10:"🤩"};
 
 export default function DashboardPage() {
+  const { user } = useApp();
   const [moods, setMoods]           = useState<{ date: string; score: number }[]>([]);
   const [streak, setStreak]         = useState(0);
   const [journalCount, setJournalCount] = useState(0);
@@ -62,10 +65,13 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-slate-950 text-white">
       <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-sm px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
         <Link href="/" className="text-slate-400 hover:text-white transition-colors"><ArrowLeft className="w-5 h-5" /></Link>
-        <div>
+        <div className="flex-1">
           <h1 className="font-bold text-white">Dashboard</h1>
           <p className="text-xs text-slate-500">Your mental wellness overview</p>
         </div>
+        <Link href="/profile" className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors">
+          <span className="text-xl">{user?.avatar ?? "👤"}</span>
+        </Link>
       </header>
 
       <main className="max-w-lg mx-auto px-4 py-6 space-y-6">

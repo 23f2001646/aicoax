@@ -5,6 +5,43 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 
+/* ── LIGHT THEME ─────────────────────────────────────────── */
+[data-theme="light"] .bg-slate-950  { background-color: #f0f4f8 !important; }
+[data-theme="light"] .bg-slate-900  { background-color: #ffffff !important; }
+[data-theme="light"] .bg-slate-800  { background-color: #e8eef4 !important; }
+[data-theme="light"] .bg-slate-700  { background-color: #d1dbe6 !important; }
+[data-theme="light"] .text-white    { color: #0f172a !important; }
+[data-theme="light"] .text-slate-400 { color: #4a6080 !important; }
+[data-theme="light"] .text-slate-500 { color: #607090 !important; }
+[data-theme="light"] .text-slate-600 { color: #5a6a7a !important; }
+[data-theme="light"] .text-slate-300 { color: #2a3a50 !important; }
+[data-theme="light"] .border-slate-800 { border-color: #d0dce8 !important; }
+[data-theme="light"] .border-slate-700 { border-color: #b8c8d8 !important; }
+[data-theme="light"] .border-slate-600 { border-color: #a0b8cc !important; }
+[data-theme="light"] .min-h-screen  { background-color: #f0f4f8 !important; }
+[data-theme="light"] body           { background-color: transparent !important; }
+
+/* ── BLUSH PINK THEME ────────────────────────────────────── */
+[data-theme="blush"] .bg-slate-950  { background-color: #1a0210 !important; }
+[data-theme="blush"] .bg-slate-900  { background-color: #280618 !important; }
+[data-theme="blush"] .bg-slate-800  { background-color: #3a0a22 !important; }
+[data-theme="blush"] .bg-slate-700  { background-color: #4a1030 !important; }
+[data-theme="blush"] .text-white    { color: #ffe4f0 !important; }
+[data-theme="blush"] .text-slate-400 { color: #e090b8 !important; }
+[data-theme="blush"] .text-slate-500 { color: #c070a0 !important; }
+[data-theme="blush"] .text-slate-600 { color: #b06090 !important; }
+[data-theme="blush"] .text-slate-300 { color: #f0b0d0 !important; }
+[data-theme="blush"] .border-slate-800 { border-color: #5a1035 !important; }
+[data-theme="blush"] .border-slate-700 { border-color: #6a1840 !important; }
+[data-theme="blush"] .border-slate-600 { border-color: #7a2050 !important; }
+[data-theme="blush"] .min-h-screen  { background-color: transparent !important; }
+[data-theme="blush"] .bg-slate-900\/80 { background-color: rgba(40,6,24,0.85) !important; }
+[data-theme="blush"] .bg-slate-800\/50 { background-color: rgba(58,10,34,0.5) !important; }
+[data-theme="blush"] .text-green-400 { color: #f472b6 !important; }
+[data-theme="blush"] .text-teal-400  { color: #f9a8d4 !important; }
+
+/* ── SCROLLBAR ───────────────────────────────────────────── */
+
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.15); border-radius: 2px; }

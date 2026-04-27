@@ -5,6 +5,8 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Send, Mic, MicOff, RefreshCw, Volume2, VolumeX, Sparkles } from "lucide-react";
 import MayaAvatar, { type MayaPose } from "@/components/MayaAvatar";
+import { useApp } from "@/components/AppProviders";
+import { uKey } from "@/lib/auth";
 
 type Emotion = "neutral" | "happy" | "sad" | "excited" | "coaxing" | "thinking" | "blush" | "crying" | "laughing" | "angry";
 interface Message { role: "user" | "assistant"; content: string; emotion?: Emotion; }
@@ -57,6 +59,8 @@ const QUICK_REPLIES = [
 ];
 
 export default function FriendPage() {
+  const { user, prefs } = useApp();
+  const chatKey = user ? uKey(user.id, "maya") : "aicoax_maya_guest";
   const [messages, setMessages]           = useState<Message[]>([]);
   const [input, setInput]                 = useState("");
   const [loading, setLoading]             = useState(false);
@@ -76,10 +80,10 @@ export default function FriendPage() {
   const inputRef       = useRef<HTMLInputElement>(null);
   const hasGreetedRef  = useRef(false);
 
-  // Load chat history
+  // Load chat history (per-user)
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("aicoax_maya");
+      const saved = localStorage.getItem(chatKey);
       if (saved) {
         const parsed: Message[] = JSON.parse(saved);
         setMessages(parsed);
@@ -88,15 +92,18 @@ export default function FriendPage() {
         if (last?.emotion) setEmotion(last.emotion);
       }
     } catch {}
+    // Load saved language pref
+    if (prefs.lang && prefs.lang !== "en") setLang(prefs.lang);
     if (typeof window !== "undefined") window.speechSynthesis?.getVoices();
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatKey]);
 
   // Auto-greeting: typewriter intro then sit down
   useEffect(() => {
     if (hasGreetedRef.current) return;
     hasGreetedRef.current = true;
     // Only greet on a fresh session (no saved history loaded yet)
-    const hasSaved = !!localStorage.getItem("aicoax_maya");
+    const hasSaved = !!localStorage.getItem(chatKey);
     if (hasSaved) { setPose("sitting"); return; }
 
     let i = 0;
@@ -123,10 +130,10 @@ export default function FriendPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Save chat history
+  // Save chat history (per-user)
   useEffect(() => {
-    if (messages.length > 0) localStorage.setItem("aicoax_maya", JSON.stringify(messages.slice(-60)));
-  }, [messages]);
+    if (messages.length > 0) localStorage.setItem(chatKey, JSON.stringify(messages.slice(-60)));
+  }, [messages, chatKey]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -239,7 +246,12 @@ export default function FriendPage() {
     const res = await fetch("/api/friend", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: apiMsgs, lang }),
+      body: JSON.stringify({
+        messages: apiMsgs,
+        lang,
+        userName: prefs.mayaCallsMe || user?.name?.split(" ")[0] || "friend",
+        mayaTone: prefs.mayaTone ?? "gentle",
+      }),
     });
     if (!res.body) { setLoading(false); return; }
 
@@ -299,7 +311,7 @@ export default function FriendPage() {
     window.speechSynthesis?.cancel();
     setMessages([]); setShowStarters(true);
     setEmotion("neutral"); setSpeaking(false);
-    localStorage.removeItem("aicoax_maya");
+    localStorage.removeItem(chatKey);
   };
 
   const toggleVoice = () => {
@@ -371,6 +383,9 @@ export default function FriendPage() {
               <RefreshCw className="w-4 h-4" />
             </button>
           )}
+          <Link href="/profile" className="text-slate-500 hover:text-white transition-colors p-2 rounded-lg hover:bg-slate-800" title="Settings">
+            <span className="text-lg leading-none">{user?.avatar ?? "⚙️"}</span>
+          </Link>
         </div>
       </header>
 
