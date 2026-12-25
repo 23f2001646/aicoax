@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { EMOTIONS, type Emotion } from "@/lib/emotions";
 
-export type Emotion =
-  | "neutral" | "happy" | "sad" | "excited"
-  | "coaxing" | "thinking" | "blush" | "crying"
-  | "laughing" | "angry" | "hug";
+// Re-exported so call sites can keep importing the type from the avatar.
+
+export type { Emotion };
 
 export type MayaPose = "standing" | "sitting"; // kept for API compatibility
 
@@ -17,11 +17,6 @@ interface Props {
   /** Play the greeting/startup clip once on mount before switching to emotion */
   playGreeting?: boolean;
 }
-
-const EMOTIONS: Emotion[] = [
-  "neutral","happy","sad","excited","coaxing",
-  "thinking","blush","crying","laughing","angry","hug",
-];
 
 // Exact filenames that exist in /public/maya/
 // Speaking variants only for emotions that have one
