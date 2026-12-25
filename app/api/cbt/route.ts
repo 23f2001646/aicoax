@@ -11,7 +11,12 @@ export async function POST(req: Request) {
         role: "user",
         content: `Situation: ${situation}\nAutomatic thought: ${thought}\nEmotion felt: ${emotion}`,
       }],
-      maxTokens: 1000,
+      // JSON mode fails hard, not softly: if the model runs out of budget
+      // mid-object the host rejects the whole response rather than returning
+      // partial text. Output length varies run to run, so a budget that only
+      // just fits produces intermittent failures — burnout failed roughly
+      // half the time at 1200 on identical input. Sized with headroom.
+      maxTokens: 2500,
       json: true,
     });
 
