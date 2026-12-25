@@ -64,7 +64,12 @@ Output ONLY valid JSON with this exact shape — no markdown, no extra text:
   try {
     const text = await complete({
       messages: [{ role: "user", content: prompt }],
-      maxTokens: 800,
+      // The schema asks for eleven fields, four of them arrays. 800 tokens
+      // was not enough to close the object, and a host that validates JSON
+      // mode output rejects the truncated result outright rather than
+      // returning partial text — so this surfaced as a failed call, not a
+      // parse error.
+      maxTokens: 2000,
       json: true,
     });
 
