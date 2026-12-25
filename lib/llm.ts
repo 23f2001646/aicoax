@@ -22,7 +22,7 @@
  *   OLLAMA_BASE_URL  default http://localhost:11434
  *   OLLAMA_MODEL     default qwen3:8b
  *   OPENAI_BASE_URL  default https://api.groq.com/openai/v1
- *   OPENAI_MODEL     default llama-3.3-70b-versatile
+ *   OPENAI_MODEL     default openai/gpt-oss-20b
  *   OPENAI_API_KEY   required when LLM_PROVIDER=openai
  *   ANTHROPIC_API_KEY / ANTHROPIC_MODEL          (only for provider=anthropic)
  */
@@ -52,7 +52,7 @@ const OLLAMA_BASE_URL = (process.env.OLLAMA_BASE_URL ?? "http://localhost:11434"
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen3:8b";
 const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-6";
 const OPENAI_BASE_URL = (process.env.OPENAI_BASE_URL ?? "https://api.groq.com/openai/v1").replace(/\/$/, "");
-const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "llama-3.3-70b-versatile";
+const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "openai/gpt-oss-20b";
 
 export function activeProvider(): Provider {
   if (PROVIDER === "anthropic") return "anthropic";
@@ -180,37 +180,74 @@ function anthropicText(content: Anthropic.ContentBlock[]): string {
  * machine-local daemon, so it cannot work from a serverless deployment — there
  * is no localhost:11434 inside a Vercel function.
  */
-async function openaiFetch(req: LLMRequest, stream: boolean): Promise<Response> {
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) throw new Error("OPENAI_API_KEY is not set");
+/** Set once a host has rejected `reasoning_format`, so later calls skip it. */
+let reasoningFormatUnsupported = false;
 
+function openaiBody(req: LLMRequest, stream: boolean, withReasoningFormat: boolean) {
   const messages = req.system
     ? [{ role: "system", content: req.system }, ...req.messages]
     : req.messages;
 
-  const res = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${key}`,
-    },
-    body: JSON.stringify({
-      model: OPENAI_MODEL,
-      messages,
-      stream,
-      max_tokens: req.maxTokens,
-      ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
-      ...(req.json ? { response_format: { type: "json_object" } } : {}),
-    }),
+  return JSON.stringify({
+    model: OPENAI_MODEL,
+    messages,
+    stream,
+    max_tokens: req.maxTokens,
+    ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
+    ...(req.json ? { response_format: { type: "json_object" } } : {}),
+    // Groq's equivalent of Ollama's `think: false`. Every text model Groq
+    // now serves is a reasoning model, so without this the chain of thought
+    // is billed, eats max_tokens, and on `raw` lands in the reply itself —
+    // Maya musing about the user in front of the user.
+    ...(withReasoningFormat ? { reasoning_format: "hidden" } : {}),
   });
+}
+
+async function openaiFetch(req: LLMRequest, stream: boolean): Promise<Response> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw new Error("OPENAI_API_KEY is not set");
+
+  const attempt = (withReasoningFormat: boolean) =>
+    fetch(`${OPENAI_BASE_URL}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: openaiBody(req, stream, withReasoningFormat),
+    });
+
+  let res = await attempt(!reasoningFormatUnsupported);
+
+  // reasoning_format is a Groq extension. Hosts that do not know it reject
+  // the request, so fall back once and remember — the same shape as the
+  // `think` retry on the Ollama path.
+  if (!res.ok && !reasoningFormatUnsupported) {
+    const detail = await res.text().catch(() => "");
+    if (/reasoning/i.test(detail)) {
+      reasoningFormatUnsupported = true;
+      res = await attempt(false);
+    } else {
+      // Surface the provider's own message; it names the real cause (bad key,
+      // unknown model, rate limit) far better than the status code alone.
+      throw new Error(`${OPENAI_BASE_URL} ${res.status}: ${detail.slice(0, 300)}`);
+    }
+  }
 
   if (!res.ok) {
-    // Surface the provider's own message; it names the real cause (bad key,
-    // unknown model, rate limit) far better than the status code alone.
     const detail = await res.text().catch(() => "");
     throw new Error(`${OPENAI_BASE_URL} ${res.status}: ${detail.slice(0, 300)}`);
   }
   return res;
+}
+
+/**
+ * Last line of defence. With reasoning_format "raw" — which some hosts force
+ * under JSON mode — the chain of thought arrives inside <think> tags in the
+ * content itself. Nothing downstream should ever see it.
+ */
+function stripThinkTags(text: string): string {
+  return text.replace(/<think>[\s\S]*?<\/think>\s*/gi, "");
 }
 
 /** Server-sent events: `data: {json}` per line, ending with `data: [DONE]`. */
@@ -224,6 +261,7 @@ function openaiTextStream(res: Response): ReadableStream<Uint8Array> {
       if (!reader) { controller.close(); return; }
 
       let buffer = "";
+      let pending = "";
       try {
         for (;;) {
           const { done, value } = await reader.read();
@@ -243,9 +281,20 @@ function openaiTextStream(res: Response): ReadableStream<Uint8Array> {
             let chunk: { choices?: { delta?: { content?: string } }[] };
             try { chunk = JSON.parse(payload); } catch { continue; }
             const text = chunk.choices?.[0]?.delta?.content;
-            if (text) controller.enqueue(encoder.encode(text));
+            if (!text) continue;
+
+            // A <think> block can straddle deltas, so hold text back from the
+            // opening tag until the closing one arrives rather than testing
+            // each delta on its own.
+            pending += text;
+            if (pending.includes("<think>") && !pending.includes("</think>")) continue;
+            const clean = stripThinkTags(pending);
+            pending = "";
+            if (clean) controller.enqueue(encoder.encode(clean));
           }
         }
+        const tail = stripThinkTags(pending);
+        if (tail) controller.enqueue(encoder.encode(tail));
         controller.close();
       } catch (err) {
         controller.error(err);
@@ -277,7 +326,7 @@ export async function complete(req: LLMRequest): Promise<string> {
     const data = (await res.json()) as {
       choices?: { message?: { content?: string } }[];
     };
-    return data.choices?.[0]?.message?.content ?? "";
+    return stripThinkTags(data.choices?.[0]?.message?.content ?? "");
   }
 
   const res = await ollamaFetch(req, false);
