@@ -1,8 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
+import { complete, parseJsonReply } from "@/lib/llm";
 
 export async function POST(req: NextRequest) {
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
   const { moods, sessions, gratitudeItems, name } = await req.json();
 
   const userName = name || "friend";
@@ -63,18 +62,17 @@ Output ONLY valid JSON with this exact shape — no markdown, no extra text:
 }`;
 
   try {
-    const msg = await client.messages.create({
-      model: "claude-haiku-4-5",
-      max_tokens: 800,
+    const text = await complete({
       messages: [{ role: "user", content: prompt }],
+      maxTokens: 800,
+      json: true,
     });
 
-    const text = (msg.content[0] as { type: string; text: string }).text;
-    const match = text.match(/\{[\s\S]*\}/);
-    if (!match) return NextResponse.json({ error: "parse error" }, { status: 500 });
-    return NextResponse.json(JSON.parse(match[0]));
+    const parsed = parseJsonReply(text);
+    if (!parsed) return NextResponse.json({ error: "parse error" }, { status: 500 });
+    return NextResponse.json(parsed);
   } catch (e) {
-    console.error(e);
+    console.error("[api/report]", e);
     return NextResponse.json({ error: "AI error" }, { status: 500 });
   }
 }

@@ -7,12 +7,42 @@ import { ArrowLeft, Send, Mic, MicOff, RefreshCw, Volume2, VolumeX, Sparkles, Ph
 import MayaAvatar, { type MayaPose } from "@/components/MayaAvatar";
 import { useApp } from "@/components/AppProviders";
 import { uKey } from "@/lib/auth";
+import { type Emotion, emotionTagPattern, stripEmotionTags } from "@/lib/emotions";
 import { supabase } from "@/lib/supabase";
 
-type Emotion = "neutral" | "happy" | "sad" | "excited" | "coaxing" | "thinking" | "blush" | "crying" | "laughing" | "angry" | "hug";
 interface Message { role: "user" | "assistant"; content: string; emotion?: Emotion; }
 
 const GREETING = "Hi! I'm Maya. I'm here for you — whatever you need to talk through, I'm listening. 💙";
+
+/**
+ * How many past messages travel to the model each turn. The whole history
+ * used to go over the wire every time, so a long session grew the prompt
+ * without bound — which bites hardest on a local model, where the context
+ * window is smaller. 20 is about ten exchanges, enough for the follow-up
+ * questions Maya's persona depends on.
+ */
+const CONTEXT_WINDOW = 20;
+
+/**
+ * Build the message array for /api/friend. Beyond a plain slice it drops
+ * empty messages (the stream seeds an empty assistant turn before the first
+ * token, and the Anthropic backend rejects empty text blocks) and never opens
+ * the window on an assistant turn, since the greeting is seeded as one and
+ * Anthropic requires the first message to come from the user. filter and slice
+ * both return new arrays, so component state is never mutated.
+ */
+function buildContext(history: Message[], next: string): { role: Message["role"]; content: string }[] {
+  const recent = history
+    .filter(m => m.content.trim().length > 0)
+    .slice(-CONTEXT_WINDOW);
+
+  while (recent.length > 0 && recent[0].role !== "user") recent.shift();
+
+  return [
+    ...recent.map(m => ({ role: m.role, content: m.content })),
+    { role: "user" as const, content: next },
+  ];
+}
 
 const LANGUAGES = [
   { code: "en", label: "English",    flag: "🇺🇸", ttsLang: "en-US" },
@@ -324,8 +354,7 @@ export default function FriendPage() {
     if (isHugRequest)  setEmotion("hug");
     if (isHypeRequest) setEmotion("excited");
 
-    const apiMsgs = messages.map(m => ({ role: m.role, content: m.content }));
-    apiMsgs.push({ role: "user", content: text });
+    const apiMsgs = buildContext(messages, text);
 
     setMessages(prev => [...prev, { role: "user", content: text }]);
     setInput("");
@@ -362,18 +391,19 @@ export default function FriendPage() {
         if (done) break;
         acc += decoder.decode(value, { stream: true });
 
-        // Strip emotion tag
-        const match = acc.match(/^\[(neutral|happy|sad|excited|coaxing|thinking|blush|crying|laughing|angry|hug)\]\s*/i);
+        // The leading tag drives the avatar; every tag is then removed from
+        // what the user reads and hears, because smaller local models emit
+        // extra ones mid-reply and those used to reach the screen verbatim.
+        const match = acc.match(emotionTagPattern());
         if (match) {
           const tagEmotion = match[1].toLowerCase() as Emotion;
           detectedEmotion = isHugRequest ? "hug" : isHypeRequest ? "excited" : tagEmotion;
           setEmotion(detectedEmotion);
-          displayText = acc.slice(match[0].length);
         } else {
           if (isHugRequest)  { detectedEmotion = "hug";    setEmotion("hug"); }
           if (isHypeRequest) { detectedEmotion = "excited"; setEmotion("excited"); }
-          displayText = acc;
         }
+        displayText = stripEmotionTags(acc);
 
         setMessages(prev => {
           const u = [...prev];

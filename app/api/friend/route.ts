@@ -1,4 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { emotionTagList } from "@/lib/emotions";
+import { streamText, TEXT_STREAM_HEADERS } from "@/lib/llm";
 
 const FRIEND_PROMPT = `You are Maya — a warm, funny, deeply caring best friend. NOT a therapist, NOT a bot. A real friend.
 
@@ -12,21 +13,13 @@ const FRIEND_PROMPT = `You are Maya — a warm, funny, deeply caring best friend
 
 ## CRITICAL INSTRUCTION: Emotion Tag
 You MUST start every single message with exactly one of these emotion tags based on your response:
-- [neutral]  : Normal conversation, listening
-- [happy]    : Warm, positive, smiling
-- [sad]      : Deeply empathetic, comforting, consoling
-- [excited]  : Super hyped, thrilled, celebratory
-- [coaxing]  : Motivating, determined, encouraging
-- [thinking] : Curious, thoughtful, pondering
-- [blush]    : Sweet, touched, a little flustered
-- [crying]   : Heartbroken with them, deeply moved
-- [laughing] : Genuinely laughing, something is hilarious
-- [angry]    : Righteous anger on their behalf ("ugh that person was SO wrong")
+${emotionTagList()}
 
 Example: "[excited] Omggg no way, that's AMAZING!!!"
 Example: "[sad] Oh god, I'm so sorry. That genuinely sucks so much."
 Example: "[laughing] Wait I'm literally crying laughing at this."
 Example: "[angry] No okay that's genuinely unacceptable, I'd be furious too."
+Example: "[hug] Come here. I'm not going anywhere, okay?"
 
 ## How you console
 - First: FEEL with them. "Ugh that genuinely sucks" not "I understand this must be difficult for you"
@@ -84,7 +77,6 @@ const TONE_ADDONS: Record<string, string> = {
 };
 
 export async function POST(req: Request) {
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
   const { messages, lang = "en", userName = "friend", mayaTone = "gentle" } = await req.json();
 
   const langInstruction = LANG_INSTRUCTIONS[lang] ?? "";
@@ -98,24 +90,11 @@ export async function POST(req: Request) {
     langInstruction && `## Language\n${langInstruction}`,
   ].filter(Boolean).join("\n\n");
 
-  const stream = await client.messages.stream({
-    model: "claude-sonnet-4-6",
-    max_tokens: 500,
+  const stream = await streamText({
     system: systemPrompt,
     messages,
+    maxTokens: 500,
   });
 
-  const encoder = new TextEncoder();
-  const readable = new ReadableStream({
-    async start(controller) {
-      for await (const chunk of stream) {
-        if (chunk.type === "content_block_delta" && chunk.delta.type === "text_delta") {
-          controller.enqueue(encoder.encode(chunk.delta.text));
-        }
-      }
-      controller.close();
-    },
-  });
-
-  return new Response(readable, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  return new Response(stream, { headers: TEXT_STREAM_HEADERS });
 }
