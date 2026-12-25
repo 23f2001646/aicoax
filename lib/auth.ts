@@ -9,9 +9,14 @@ export interface UserPrefs {
   mayaCallsMe: string;
   mayaTone: "gentle" | "direct" | "fun" | "motivational";
   lang: string;
-  theme: "dark" | "light" | "blush";
+  theme: "dark" | "light" | "blush" | "neon" | "white" | "violet";
   background: string;
   bgCustomUrl?: string;
+  // onboarding
+  onboardingDone: boolean;
+  onboardingReason: string;   // "anxiety" | "burnout" | "grief" | "stress" | "loneliness" | "growth" | "other"
+  onboardingMood: number;     // 1-5 initial mood
+  notifyTime?: string;        // "08:00" HH:MM preferred daily reminder
 }
 
 export const DEMO_ACCOUNTS = [
@@ -57,7 +62,7 @@ export function getSession(): User | null {
 }
 
 export function defaultPrefs(): UserPrefs {
-  return { mayaCallsMe: "", mayaTone: "gentle", lang: "en", theme: "dark", background: "default" };
+  return { mayaCallsMe: "", mayaTone: "gentle", lang: "en", theme: "white", background: "default", onboardingDone: false, onboardingReason: "", onboardingMood: 3 };
 }
 
 export function getUserPrefs(userId: string): UserPrefs {

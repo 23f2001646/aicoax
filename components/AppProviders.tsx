@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   User, UserPrefs,
@@ -19,7 +19,7 @@ export const BG_PRESETS: Record<string, { label: string; emoji: string; css: str
 };
 
 /* ── Context types ───────────────────────────────────────── */
-export type Theme = "dark" | "light" | "blush";
+export type Theme = "dark" | "light" | "blush" | "neon" | "white" | "violet";
 
 interface AppCtx {
   user: User | null;
@@ -34,42 +34,84 @@ interface AppCtx {
 }
 
 const AppContext = createContext<AppCtx>({
-  user: null, prefs: defaultPrefs(), theme: "dark", bgCss: "#020617",
+  user: null, prefs: defaultPrefs(), theme: "white", bgCss: "#fdf6f9",
   setTheme: () => {}, setBg: () => {}, updatePrefs: () => {}, logout: () => {}, authReady: false,
 });
 
 export function useApp() { return useContext(AppContext); }
 
 /* ── Public pages that don't need auth ───────────────────── */
-const PUBLIC = ["/login"];
+const PUBLIC = ["/login", "/onboarding"];
+
+function applyTheme(t: Theme) {
+  if (typeof document !== "undefined")
+    document.documentElement.setAttribute("data-theme", t);
+}
 
 /* ── Provider ─────────────────────────────────────────────── */
 export function AppProviders({ children }: { children: React.ReactNode }) {
-  const [user, setUser]         = useState<User | null>(null);
-  const [prefs, setPrefs]       = useState<UserPrefs>(defaultPrefs());
-  const [authReady, setReady]   = useState(false);
   const router   = useRouter();
   const pathname = usePathname();
 
-  /* Load session on mount */
-  useEffect(() => {
-    const session = getSession();
+  // Always start with null/default (matches server render — no hydration mismatch)
+  const [user, setUser]   = useState<User | null>(null);
+  const [prefs, setPrefs] = useState<UserPrefs>(defaultPrefs());
+  // Start ready=true so children render immediately — no blocking spinner
+  const [ready, setReady] = useState(true);
+  const didInit = useRef(false);
+
+  const initAuth = useRef(() => {
+    let session: User | null = null;
+    let p = defaultPrefs();
+    try { session = getSession(); } catch {}
     if (session) {
+      try { p = getUserPrefs(session.id); } catch {}
       setUser(session);
-      const p = getUserPrefs(session.id);
       setPrefs(p);
       applyTheme(p.theme);
-    } else if (!PUBLIC.includes(pathname)) {
-      router.replace("/login");
+    } else {
+      setUser(null);
+      setPrefs(defaultPrefs());
     }
     setReady(true);
+    return { session, p };
+  });
+
+  useEffect(() => {
+    if (didInit.current) return;
+    didInit.current = true;
+
+    const { session, p } = initAuth.current();
+
+    // Small timeout ensures router is fully initialized before navigation
+    setTimeout(() => {
+      if (session) {
+        if (!p.onboardingDone && pathname !== "/onboarding") {
+          router.replace("/onboarding");
+        }
+      } else if (!PUBLIC.includes(pathname)) {
+        router.replace("/login");
+      }
+    }, 0);
+
+    // Re-check auth when tab becomes visible again (handles back/forward cache)
+    const onVisible = () => {
+      if (document.visibilityState === "visible") initAuth.current();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    // Handle browser BFCache restore (back/forward navigation)
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) initAuth.current();
+    };
+    window.addEventListener("pageshow", onPageShow);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onPageShow);
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  /* Apply theme class to <html> */
-  function applyTheme(t: Theme) {
-    document.documentElement.setAttribute("data-theme", t);
-  }
 
   const setTheme = useCallback((t: Theme) => {
     if (!user) return;
@@ -95,28 +137,27 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     authLogout();
     setUser(null);
     setPrefs(defaultPrefs());
-    document.documentElement.setAttribute("data-theme", "dark");
+    applyTheme("dark");
     router.replace("/login");
   }, [router]);
 
-  /* Derive background CSS */
+  // Theme-driven background overrides (when no custom bg set)
+  const THEME_BG: Partial<Record<Theme, string>> = {
+    neon:   "#020202",
+    white:  "linear-gradient(135deg,#fdf6f9 0%,#fce8f0 50%,#f0f4fc 100%)",
+    violet: "linear-gradient(135deg,#0a0118 0%,#120828 50%,#0e0420 100%)",
+  };
+
   const bgCss = prefs.background === "custom" && prefs.bgCustomUrl
     ? `url(${prefs.bgCustomUrl}) center/cover no-repeat`
-    : (BG_PRESETS[prefs.background]?.css ?? BG_PRESETS.default.css);
+    : (BG_PRESETS[prefs.background]?.css ?? THEME_BG[prefs.theme as Theme] ?? BG_PRESETS.default.css);
 
-  const value: AppCtx = { user, prefs, theme: prefs.theme, bgCss, setTheme, setBg, updatePrefs, logout, authReady };
+  const value: AppCtx = { user, prefs, theme: prefs.theme, bgCss, setTheme, setBg, updatePrefs, logout, authReady: ready };
 
   return (
     <AppContext.Provider value={value}>
-      {/* Fixed background layer */}
-      <div
-        style={{ position: "fixed", inset: 0, zIndex: -1, background: bgCss, transition: "background 0.6s ease" }}
-      />
-      {authReady ? children : (
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="w-8 h-8 rounded-full border-2 border-teal-500 border-t-transparent animate-spin" />
-        </div>
-      )}
+      <div style={{ position: "fixed", inset: 0, zIndex: -1, background: bgCss, transition: "background 0.6s ease" }} />
+      {children}
     </AppContext.Provider>
   );
 }

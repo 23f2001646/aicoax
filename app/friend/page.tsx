@@ -7,8 +7,8 @@ import { ArrowLeft, Send, Mic, MicOff, RefreshCw, Volume2, VolumeX, Sparkles } f
 import MayaAvatar, { type MayaPose } from "@/components/MayaAvatar";
 import { useApp } from "@/components/AppProviders";
 import { uKey } from "@/lib/auth";
+import { type Emotion, emotionTagPattern } from "@/lib/emotions";
 
-type Emotion = "neutral" | "happy" | "sad" | "excited" | "coaxing" | "thinking" | "blush" | "crying" | "laughing" | "angry";
 interface Message { role: "user" | "assistant"; content: string; emotion?: Emotion; }
 
 const GREETING = "Hi! I'm Maya. I'm here for you — whatever you need to talk through, I'm listening. 💙";
@@ -36,17 +36,17 @@ const LANGUAGES = [
 ];
 
 const MOODS = [
-  { emoji: "😭", label: "I need to vent",      starter: "I really need to vent right now. So much has been going on and I feel completely overwhelmed.", color: "bg-blue-900/30 border-blue-700/40 hover:border-blue-500/60" },
-  { emoji: "😤", label: "I'm frustrated",       starter: "I'm so frustrated and I don't even know where to start. Everything just feels wrong.", color: "bg-orange-900/30 border-orange-700/40 hover:border-orange-500/60" },
-  { emoji: "💔", label: "I'm heartbroken",      starter: "I'm going through something really painful and I just need someone to talk to.", color: "bg-rose-900/30 border-rose-700/40 hover:border-rose-500/60" },
-  { emoji: "😞", label: "I feel like giving up", starter: "I've been trying so hard but nothing is working out and I honestly feel like giving up.", color: "bg-indigo-900/30 border-indigo-700/40 hover:border-indigo-500/60" },
-  { emoji: "🤯", label: "I'm so stressed",      starter: "The stress is just unreal right now. I feel like I can't catch a break.", color: "bg-yellow-900/30 border-yellow-700/40 hover:border-yellow-500/60" },
-  { emoji: "🥺", label: "I feel alone",         starter: "I've been feeling really alone lately, like nobody really gets what I'm going through.", color: "bg-purple-900/30 border-purple-700/40 hover:border-purple-500/60" },
+  { emoji: "😭", label: "I need to vent",       starter: "I really need to vent right now. So much has been going on and I feel completely overwhelmed.", color: "bg-blue-900/30 border-blue-700/40 hover:border-blue-500/60" },
+  { emoji: "😤", label: "I'm frustrated",        starter: "I'm so frustrated and I don't even know where to start. Everything just feels wrong.",           color: "bg-orange-900/30 border-orange-700/40 hover:border-orange-500/60" },
+  { emoji: "💔", label: "I'm heartbroken",       starter: "I'm going through something really painful and I just need someone to talk to.",                  color: "bg-rose-900/30 border-rose-700/40 hover:border-rose-500/60" },
+  { emoji: "😞", label: "I feel like giving up", starter: "I've been trying so hard but nothing is working out and I honestly feel like giving up.",          color: "bg-indigo-900/30 border-indigo-700/40 hover:border-indigo-500/60" },
+  { emoji: "🤯", label: "I'm so stressed",       starter: "The stress is just unreal right now. I feel like I can't catch a break.",                          color: "bg-yellow-900/30 border-yellow-700/40 hover:border-yellow-500/60" },
+  { emoji: "🥺", label: "I feel alone",          starter: "I've been feeling really alone lately, like nobody really gets what I'm going through.",           color: "bg-purple-900/30 border-purple-700/40 hover:border-purple-500/60" },
 ];
 
 const HYPE = [
-  { emoji: "💪", label: "Hype me up",   text: "I have something important coming up and I need you to hype me up!" },
-  { emoji: "🎯", label: "Push me",      text: "I've been procrastinating and I need a real push to get going." },
+  { emoji: "💪", label: "Hype me up",    text: "I have something important coming up and I need you to hype me up!" },
+  { emoji: "🎯", label: "Push me",       text: "I've been procrastinating and I need a real push to get going." },
   { emoji: "⭐", label: "I did a thing", text: "I just want to share something I did that I'm kinda proud of." },
 ];
 
@@ -58,21 +58,44 @@ const QUICK_REPLIES = [
   { label: "🙏 Thanks Maya",        text: "Thank you, this genuinely helped me feel better" },
 ];
 
+// Soundwave bar component shown while Maya speaks
+function SoundWave() {
+  return (
+    <div className="flex items-end gap-[3px] h-5">
+      {[0.4, 0.7, 1, 0.8, 0.5, 0.9, 0.6, 1, 0.7, 0.4].map((h, i) => (
+        <motion.div
+          key={i}
+          className="w-[3px] rounded-full bg-pink-400"
+          animate={{ scaleY: [h, h * 0.3, h] }}
+          transition={{ duration: 0.6 + i * 0.05, repeat: Infinity, ease: "easeInOut", delay: i * 0.06 }}
+          style={{ height: `${h * 100}%`, transformOrigin: "bottom" }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export default function FriendPage() {
   const { user, prefs } = useApp();
   const chatKey = user ? uKey(user.id, "maya") : "aicoax_maya_guest";
-  const [messages, setMessages]           = useState<Message[]>([]);
-  const [input, setInput]                 = useState("");
-  const [loading, setLoading]             = useState(false);
-  const [listening, setListening]         = useState(false);
-  const [showStarters, setShowStarters]   = useState(true);
-  const [emotion, setEmotion]             = useState<Emotion>("neutral");
-  const [speaking, setSpeaking]           = useState(false);
-  const [voiceOn, setVoiceOn]             = useState(true);
-  const [reaction, setReaction]           = useState<string | null>(null);
-  const [pose, setPose]                   = useState<MayaPose>("standing");
-  const [lang, setLang]                   = useState("en");
+
+  const [messages, setMessages]             = useState<Message[]>([]);
+  const [input, setInput]                   = useState("");
+  const [loading, setLoading]               = useState(false);
+  const [listening, setListening]           = useState(false);
+  const [showStarters, setShowStarters]     = useState(true);
+  const [emotion, setEmotion]               = useState<Emotion>("neutral");
+  const [speaking, setSpeaking]             = useState(false);
+  const [voiceOn, setVoiceOn]               = useState(true);
+  const [reaction, setReaction]             = useState<string | null>(null);
+  const [pose, setPose]                     = useState<MayaPose>("standing");
+  const [lang, setLang]                     = useState("en");
   const [showLangPicker, setShowLangPicker] = useState(false);
+
+  // Maya's live subtitle — shown while she speaks, fades after
+  const [subtitle, setSubtitle]             = useState("");
+  const [showSubtitle, setShowSubtitle]     = useState(false);
+  const subtitleTimerRef                    = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recognitionRef = useRef<any>(null);
@@ -80,148 +103,107 @@ export default function FriendPage() {
   const inputRef       = useRef<HTMLInputElement>(null);
   const hasGreetedRef  = useRef(false);
 
-  // Load chat history (per-user)
+  // Only user messages for display
+  const userMessages = messages.filter(m => m.role === "user");
+  const hasChat      = userMessages.length > 0;
+
+  // Load chat history
   useEffect(() => {
     try {
       const saved = localStorage.getItem(chatKey);
       if (saved) {
         const parsed: Message[] = JSON.parse(saved);
         setMessages(parsed);
-        if (parsed.length > 0) setShowStarters(false);
+        if (parsed.filter(m => m.role === "user").length > 0) setShowStarters(false);
         const last = [...parsed].reverse().find(m => m.role === "assistant");
         if (last?.emotion) setEmotion(last.emotion);
       }
     } catch {}
-    // Load saved language pref
     if (prefs.lang && prefs.lang !== "en") setLang(prefs.lang);
     if (typeof window !== "undefined") window.speechSynthesis?.getVoices();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatKey]);
 
-  // Auto-greeting: typewriter intro then sit down
+  // Auto-greeting
   useEffect(() => {
     if (hasGreetedRef.current) return;
     hasGreetedRef.current = true;
-    // Only greet on a fresh session (no saved history loaded yet)
     const hasSaved = !!localStorage.getItem(chatKey);
     if (hasSaved) { setPose("sitting"); return; }
 
-    let i = 0;
     setEmotion("happy");
     setSpeaking(true);
     setShowStarters(false);
-    setMessages([{ role: "assistant", content: "", emotion: "happy" }]);
 
-    const typewriter = setInterval(() => {
-      i++;
-      setMessages([{ role: "assistant", content: GREETING.slice(0, i), emotion: "happy" }]);
-      if (i >= GREETING.length) {
-        clearInterval(typewriter);
-        setSpeaking(false);
-        setTimeout(() => {
-          setEmotion("neutral");
-          setPose("sitting");
-          setShowStarters(true);
-        }, 900);
-      }
-    }, 32);
+    // Show greeting as subtitle, not as a chat bubble
+    setSubtitle(GREETING);
+    setShowSubtitle(true);
+    setMessages([{ role: "assistant", content: GREETING, emotion: "happy" }]);
 
-    return () => clearInterval(typewriter);
+    setTimeout(() => {
+      setSpeaking(false);
+      setEmotion("neutral");
+      setPose("sitting");
+      setShowStarters(true);
+      // Fade subtitle after greeting ends
+      if (subtitleTimerRef.current) clearTimeout(subtitleTimerRef.current);
+      subtitleTimerRef.current = setTimeout(() => setShowSubtitle(false), 3000);
+    }, 3500);
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Save chat history (per-user)
+  // Save chat history
   useEffect(() => {
     if (messages.length > 0) localStorage.setItem(chatKey, JSON.stringify(messages.slice(-60)));
   }, [messages, chatKey]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+  }, [userMessages.length, loading]);
+
+  const showMayaSubtitle = (text: string, durationMs = 5000) => {
+    setSubtitle(text);
+    setShowSubtitle(true);
+    if (subtitleTimerRef.current) clearTimeout(subtitleTimerRef.current);
+    subtitleTimerRef.current = setTimeout(() => setShowSubtitle(false), durationMs);
+  };
 
   const speak = (text: string) => {
     if (typeof window === "undefined" || !window.speechSynthesis || !voiceOn) return;
     window.speechSynthesis.cancel();
-
-    // Split into sentences so each chunk feels natural with slight pauses
     const sentences = text.match(/[^.!?]+[.!?]?/g)?.filter(s => s.trim()) ?? [text];
-
     const voices = window.speechSynthesis.getVoices();
-
-    // Pick TTS lang for current language setting
     const selectedTtsLang = LANGUAGES.find(l => l.code === lang)?.ttsLang ?? "en-US";
-    // Try voices matching chosen language first, then sweet fallbacks
     const langVoice = voices.find(v => v.lang === selectedTtsLang && !v.name.toLowerCase().includes("male"))
-                   ?? voices.find(v => v.lang.startsWith(selectedTtsLang.split("-")[0]) && !v.name.toLowerCase().includes("male"));
-
-    // Sweet voice priority — Indian female first, then other warm female voices
-    const sweetVoiceNames = [
-      "Veena",                      // macOS — Indian English female ✨
-      "Lekha",                      // macOS — Hindi female
-      "Microsoft Heera",            // Windows — Indian English female
-      "Microsoft Neerja",           // Windows — Hindi female
-      "Google हिन्दी",              // Chrome Hindi female
-      "Google Indian English Female",
-      "hi-IN",                      // any hi-IN locale voice
-      "en-IN",                      // any en-IN locale voice
-      "Samantha",                   // macOS US — warm fallback
-      "Karen",                      // macOS AU — soft
-      "Moira",                      // macOS IE — melodic
-      "Tessa",                      // macOS ZA — bright
-      "Victoria",                   // macOS — smooth
-      "Zira",                       // Windows
-      "Google UK English Female",
-      "Google US English Female",
-      "Microsoft Zira",
-      "Female",
-    ];
-
-    const chosenVoice =
-      // 0. exact lang-matched voice (highest priority)
-      langVoice ??
-      // 1. match by name / locale keyword
-      sweetVoiceNames.reduce<SpeechSynthesisVoice | null>((found, name) => {
-        if (found) return found;
-        return (
-          voices.find(v => v.name.includes(name)) ??
-          voices.find(v => v.lang.startsWith(name)) ?? // catches "hi-IN", "en-IN"
-          null
-        );
-      }, null) ??
-      // 2. any Indian-locale voice
-      voices.find(v => v.lang === "en-IN" || v.lang === "hi-IN") ??
-      // 3. any female-labelled voice
-      voices.find(v => v.name.toLowerCase().includes("female")) ??
-      voices.find(v => !v.name.toLowerCase().includes("male")) ??
-      null;
+                  ?? voices.find(v => v.lang.startsWith(selectedTtsLang.split("-")[0]) && !v.name.toLowerCase().includes("male"));
+    const sweetVoiceNames = ["Veena","Lekha","Microsoft Heera","Microsoft Neerja","Google हिन्दी","Google Indian English Female","hi-IN","en-IN","Samantha","Karen","Moira","Tessa","Victoria","Zira","Google UK English Female","Google US English Female","Microsoft Zira","Female"];
+    const chosenVoice = langVoice ?? sweetVoiceNames.reduce<SpeechSynthesisVoice | null>((found, name) => {
+      if (found) return found;
+      return voices.find(v => v.name.includes(name)) ?? voices.find(v => v.lang.startsWith(name)) ?? null;
+    }, null) ?? voices.find(v => v.lang === "en-IN" || v.lang === "hi-IN") ?? voices.find(v => v.name.toLowerCase().includes("female")) ?? voices.find(v => !v.name.toLowerCase().includes("male")) ?? null;
 
     let index = 0;
     setSpeaking(true);
+    // Show full text as subtitle while speaking
+    showMayaSubtitle(text, text.length * 60 + 2000);
 
     const speakNext = () => {
       if (index >= sentences.length) { setSpeaking(false); return; }
       const chunk = sentences[index++].trim();
       if (!chunk) { speakNext(); return; }
-
       const u = new SpeechSynthesisUtterance(chunk);
       const ttsLang = LANGUAGES.find(l => l.code === lang)?.ttsLang ?? "en-US";
       const isIndian = ttsLang.endsWith("-IN");
-      u.lang   = ttsLang;
-      u.rate   = isIndian ? 0.9  : 0.88;
-      u.pitch  = isIndian ? 1.25 : 1.35;
-      u.volume = 1;
+      u.lang = ttsLang; u.rate = isIndian ? 0.9 : 0.88; u.volume = 1;
       if (chosenVoice) u.voice = chosenVoice;
-
-      // Tiny pitch variation per sentence makes it feel alive
-      if (chunk.endsWith("?"))      u.pitch = 1.45;
+      if (chunk.endsWith("?")) u.pitch = 1.45;
       else if (chunk.endsWith("!")) u.pitch = 1.4;
-      else                          u.pitch = 1.3 + Math.random() * 0.1;
-
-      u.onend   = speakNext;
+      else u.pitch = 1.3 + Math.random() * 0.1;
+      u.onend = speakNext;
       u.onerror = () => setSpeaking(false);
       window.speechSynthesis.speak(u);
     };
-
     speakNext();
   };
 
@@ -230,6 +212,7 @@ export default function FriendPage() {
     setShowStarters(false);
     window.speechSynthesis?.cancel();
     setSpeaking(false);
+    setShowSubtitle(false);
 
     const apiMsgs = messages.map(m => ({ role: m.role, content: m.content }));
     apiMsgs.push({ role: "user", content: text });
@@ -237,7 +220,6 @@ export default function FriendPage() {
     setMessages(prev => [...prev, { role: "user", content: text }]);
     setInput("");
 
-    // Floating reaction
     const REACTIONS = ["✨","💙","🤝","💫","🫂","💪","🌊","🌟"];
     setReaction(REACTIONS[Math.floor(Math.random() * REACTIONS.length)]);
     setTimeout(() => setReaction(null), 1400);
@@ -255,21 +237,24 @@ export default function FriendPage() {
     });
     if (!res.body) { setLoading(false); return; }
 
-    const reader = res.body.getReader();
+    const reader  = res.body.getReader();
     const decoder = new TextDecoder();
     let acc = "";
     let detectedEmotion: Emotion = "neutral";
     let displayText = "";
 
+    // Add assistant message to state (for history) but it won't render as a bubble
     setMessages(prev => [...prev, { role: "assistant", content: "", emotion: "neutral" }]);
+
+    // Show thinking dots in subtitle
+    setSubtitle("…");
+    setShowSubtitle(true);
 
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       acc += decoder.decode(value, { stream: true });
-
-      // Strip emotion tag
-      const match = acc.match(/^\[(neutral|happy|sad|excited|coaxing|thinking|blush|crying|laughing|angry)\]\s*/i);
+      const match = acc.match(emotionTagPattern());
       if (match) {
         detectedEmotion = match[1].toLowerCase() as Emotion;
         setEmotion(detectedEmotion);
@@ -277,6 +262,8 @@ export default function FriendPage() {
       } else {
         displayText = acc;
       }
+      // Live subtitle updates as stream comes in
+      setSubtitle(displayText || "…");
 
       setMessages(prev => {
         const u = [...prev];
@@ -302,7 +289,7 @@ export default function FriendPage() {
     r.interimResults = false;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     r.onresult = (e: any) => setInput(p => p ? p + " " + e.results[0][0].transcript : e.results[0][0].transcript);
-    r.onend = () => setListening(false);
+    r.onend  = () => setListening(false);
     r.onerror = () => setListening(false);
     recognitionRef.current = r; r.start(); setListening(true);
   };
@@ -311,19 +298,19 @@ export default function FriendPage() {
     window.speechSynthesis?.cancel();
     setMessages([]); setShowStarters(true);
     setEmotion("neutral"); setSpeaking(false);
+    setSubtitle(""); setShowSubtitle(false);
     localStorage.removeItem(chatKey);
   };
 
   const toggleVoice = () => {
-    if (voiceOn) window.speechSynthesis?.cancel();
-    setSpeaking(false); setVoiceOn(v => !v);
+    if (voiceOn) { window.speechSynthesis?.cancel(); setSpeaking(false); }
+    setVoiceOn(v => !v);
   };
-
-  const hasChat = messages.length > 0;
 
   return (
     <div className="flex flex-col h-screen bg-slate-950 overflow-hidden">
-      {/* Header */}
+
+      {/* ── Header ── */}
       <header className="shrink-0 px-4 py-3 border-b border-slate-800/60 bg-slate-900/70 backdrop-blur-sm flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link href="/" className="text-slate-500 hover:text-white transition-colors">
@@ -345,13 +332,12 @@ export default function FriendPage() {
               <span>{LANGUAGES.find(l => l.code === lang)?.label}</span>
               <span className="text-slate-500 text-[10px]">▾</span>
             </button>
-
             <AnimatePresence>
               {showLangPicker && (
                 <motion.div
                   initial={{ opacity: 0, y: -6, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0,  scale: 1 }}
-                  exit   ={{ opacity: 0, y: -6, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.95 }}
                   className="absolute right-0 top-10 z-50 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-2 w-52 max-h-72 overflow-y-auto"
                 >
                   <p className="text-[10px] text-slate-500 font-semibold uppercase tracking-wide px-2 mb-1.5">Maya speaks in…</p>
@@ -359,9 +345,7 @@ export default function FriendPage() {
                     <button key={l.code}
                       onClick={() => { setLang(l.code); setShowLangPicker(false); }}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors ${
-                        lang === l.code
-                          ? "bg-teal-900/50 text-teal-300 border border-teal-700/40"
-                          : "text-slate-300 hover:bg-slate-800"
+                        lang === l.code ? "bg-teal-900/50 text-teal-300 border border-teal-700/40" : "text-slate-300 hover:bg-slate-800"
                       }`}
                     >
                       <span className="text-base">{l.flag}</span>
@@ -389,30 +373,66 @@ export default function FriendPage() {
         </div>
       </header>
 
-      {/* Maya avatar section */}
-      <div className={`shrink-0 flex flex-col items-center justify-center py-5 transition-all duration-500 ${hasChat ? "py-3" : "py-8"}`}>
-        <MayaAvatar emotion={emotion} speaking={speaking} pose={pose} size={hasChat ? 110 : 170} />
+      {/* ── Maya Avatar + Subtitle — always visible, shrinks when chatting ── */}
+      <div className={`shrink-0 flex flex-col items-center transition-all duration-500 ${hasChat ? "pt-3 pb-1" : "pt-8 pb-4"}`}>
+        <MayaAvatar emotion={emotion} speaking={speaking} pose={pose} size={hasChat ? 110 : 160} />
+
+        {/* Welcome text when no chat yet */}
         {!hasChat && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
-            className="mt-4 text-center">
+            className="mt-3 text-center px-6">
             <p className="text-white font-semibold text-lg">Hi, I&apos;m Maya 🧡</p>
-            <p className="text-slate-400 text-sm mt-1 max-w-xs mx-auto">Your AI best friend. Here to listen, console, and hype you up — for real.</p>
+            <p className="text-slate-400 text-sm mt-1 max-w-xs mx-auto">Your AI best friend. Here to listen, console, and hype you up.</p>
           </motion.div>
         )}
+
+        {/* ── Maya's voice subtitle — replaces chat bubbles ── */}
+        <AnimatePresence>
+          {showSubtitle && (
+            <motion.div
+              key="subtitle"
+              initial={{ opacity: 0, y: 6, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4, scale: 0.97 }}
+              transition={{ duration: 0.25 }}
+              className="mx-4 mt-3 max-w-sm w-full"
+            >
+              <div className="relative bg-slate-800/90 border border-pink-500/20 rounded-2xl rounded-tl-sm px-4 py-3 shadow-lg shadow-pink-900/10">
+                {/* Glow ring when speaking */}
+                {speaking && (
+                  <div className="absolute -inset-[1px] rounded-2xl rounded-tl-sm border border-pink-500/40 animate-pulse pointer-events-none" />
+                )}
+
+                {/* Soundwave + text row */}
+                <div className="flex items-start gap-2">
+                  {speaking && (
+                    <div className="shrink-0 mt-1">
+                      <SoundWave />
+                    </div>
+                  )}
+                  <p className="text-sm text-slate-100 leading-relaxed">
+                    {subtitle === "…" ? (
+                      <span className="flex gap-1 items-center">
+                        {[0, 150, 300].map(d => (
+                          <span key={d} className="w-1.5 h-1.5 bg-pink-400 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                        ))}
+                      </span>
+                    ) : subtitle}
+                  </p>
+                </div>
+              </div>
+              {/* Little triangle pointer toward Maya */}
+              <div className="ml-4 w-3 h-2 border-l-8 border-r-8 border-b-8 border-l-transparent border-r-transparent border-b-slate-800/90 -mt-[1px]" style={{ transform: "rotate(180deg)" }} />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* Chat or starters */}
+      {/* ── USER messages only (right-aligned bubbles) ── */}
       <div className="flex-1 overflow-y-auto px-4 pb-2">
         {showStarters && !hasChat ? (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-lg mx-auto space-y-5">
-            {/* Opening message from Maya */}
-            <div className="flex gap-2 items-end">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-pink-500 to-orange-400 flex items-center justify-center text-sm shrink-0">🧡</div>
-              <div className="bg-slate-800 rounded-2xl rounded-bl-sm px-4 py-3 max-w-xs">
-                <p className="text-sm text-white leading-relaxed">what&apos;s going on? I&apos;m all ears 💙 pick one or just type it out</p>
-              </div>
-            </div>
-
+          /* Mood starters */
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-lg mx-auto space-y-5 pt-2">
             <div className="grid grid-cols-2 gap-2">
               {MOODS.map((m, i) => (
                 <motion.button key={i}
@@ -424,8 +444,7 @@ export default function FriendPage() {
                 </motion.button>
               ))}
             </div>
-
-            <div className="space-y-2 pt-1">
+            <div className="space-y-2">
               {HYPE.map((h, i) => (
                 <motion.button key={i}
                   initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.35 + i * 0.07 }}
@@ -438,43 +457,37 @@ export default function FriendPage() {
             </div>
           </motion.div>
         ) : (
-          <div className="max-w-2xl mx-auto space-y-3">
-            {messages.map((m, i) => (
-              <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-                className={`flex gap-2 items-end ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-                {m.role === "assistant" && (
-                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-pink-500 to-orange-400 flex items-center justify-center text-sm shrink-0 shadow-md">🧡</div>
-                )}
-                <div className={`max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                  m.role === "user"
-                    ? "bg-gradient-to-br from-pink-600 to-rose-600 text-white rounded-br-sm"
-                    : "bg-slate-800 text-slate-100 rounded-bl-sm"
-                }`}>
-                  {m.content || (
-                    <div className="flex gap-1 py-1 items-center">
-                      {[0,150,300].map(d => <span key={d} className="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
-                    </div>
-                  )}
+          /* Only user bubbles */
+          <div className="max-w-2xl mx-auto space-y-3 pt-2 flex flex-col items-end">
+            {userMessages.map((m, i) => (
+              <motion.div key={i}
+                initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }}
+                className="flex gap-2 items-end justify-end">
+                <div className="max-w-[78%] rounded-2xl rounded-br-sm px-4 py-3 text-sm leading-relaxed bg-gradient-to-br from-pink-600 to-rose-600 text-white shadow-md shadow-pink-900/30">
+                  {m.content}
                 </div>
-                {m.role === "user" && (
-                  <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-sm shrink-0">😊</div>
-                )}
+                <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-sm shrink-0">
+                  {user?.avatar ?? "😊"}
+                </div>
               </motion.div>
             ))}
-            {loading && messages[messages.length - 1]?.role !== "assistant" && (
-              <div className="flex gap-2 items-end">
-                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-pink-500 to-orange-400 flex items-center justify-center text-sm shrink-0">🧡</div>
-                <div className="bg-slate-800 rounded-2xl rounded-bl-sm px-4 py-3 flex gap-1">
-                  {[0,150,300].map(d => <span key={d} className="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
-                </div>
-              </div>
+
+            {/* Loading pulse while waiting for Maya */}
+            {loading && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                className="self-start flex items-center gap-2 text-xs text-pink-400 pl-1">
+                <span className="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
+                <span className="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
+                <span className="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
+                <span className="text-slate-500">Maya is thinking…</span>
+              </motion.div>
             )}
             <div ref={bottomRef} />
           </div>
         )}
       </div>
 
-      {/* Floating reaction */}
+      {/* ── Floating reaction ── */}
       <AnimatePresence>
         {reaction && (
           <motion.div initial={{ opacity: 0, scale: 0.5, y: 0 }} animate={{ opacity: 1, scale: 1.8, y: -50 }}
@@ -485,7 +498,7 @@ export default function FriendPage() {
         )}
       </AnimatePresence>
 
-      {/* Quick replies mid-chat */}
+      {/* ── Quick replies ── */}
       {hasChat && !loading && (
         <div className="shrink-0 px-4 py-2 flex gap-2 overflow-x-auto border-t border-slate-800/50 scrollbar-none">
           {QUICK_REPLIES.map((q, i) => (
@@ -497,7 +510,7 @@ export default function FriendPage() {
         </div>
       )}
 
-      {/* Input bar */}
+      {/* ── Input bar ── */}
       <div className="shrink-0 px-4 pb-5 pt-2 bg-slate-900/60 border-t border-slate-800 backdrop-blur-sm">
         <div className="max-w-2xl mx-auto flex gap-2 items-center">
           <input ref={inputRef}
