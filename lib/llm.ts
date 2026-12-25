@@ -1,9 +1,13 @@
 /**
  * Provider-agnostic LLM access for the API routes.
  *
- * Two backends:
+ * Three backends:
  *   - "ollama"    → local Ollama native /api/chat, thinking disabled.
  *   - "anthropic" → the hosted Claude API via @anthropic-ai/sdk.
+ *   - "openai"    → any OpenAI-compatible host (Groq, Together, OpenRouter,
+ *                   DeepInfra, Ollama Cloud, OpenAI). Use this in production:
+ *                   "ollama" points at localhost, which does not exist inside
+ *                   a serverless function.
  *
  * Why Ollama's NATIVE endpoint and not its Anthropic-compatible /v1/messages:
  * reasoning models such as qwen3 emit a `thinking` content block first and
@@ -17,6 +21,9 @@
  *   LLM_PROVIDER     ollama | anthropic          (default: ollama)
  *   OLLAMA_BASE_URL  default http://localhost:11434
  *   OLLAMA_MODEL     default qwen3:8b
+ *   OPENAI_BASE_URL  default https://api.groq.com/openai/v1
+ *   OPENAI_MODEL     default llama-3.3-70b-versatile
+ *   OPENAI_API_KEY   required when LLM_PROVIDER=openai
  *   ANTHROPIC_API_KEY / ANTHROPIC_MODEL          (only for provider=anthropic)
  */
 
@@ -38,15 +45,19 @@ export interface LLMRequest {
   temperature?: number;
 }
 
-type Provider = "ollama" | "anthropic";
+type Provider = "ollama" | "anthropic" | "openai";
 
 const PROVIDER = (process.env.LLM_PROVIDER ?? "ollama").toLowerCase() as Provider;
 const OLLAMA_BASE_URL = (process.env.OLLAMA_BASE_URL ?? "http://localhost:11434").replace(/\/$/, "");
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "qwen3:8b";
 const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-6";
+const OPENAI_BASE_URL = (process.env.OPENAI_BASE_URL ?? "https://api.groq.com/openai/v1").replace(/\/$/, "");
+const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "llama-3.3-70b-versatile";
 
 export function activeProvider(): Provider {
-  return PROVIDER === "anthropic" ? "anthropic" : "ollama";
+  if (PROVIDER === "anthropic") return "anthropic";
+  if (PROVIDER === "openai") return "openai";
+  return "ollama";
 }
 
 /* ─── Ollama ──────────────────────────────────────────────── */
@@ -158,6 +169,91 @@ function anthropicText(content: Anthropic.ContentBlock[]): string {
     .join("");
 }
 
+/* ─── OpenAI-compatible ───────────────────────────────────── */
+
+/**
+ * Covers every host that speaks the OpenAI chat-completions dialect: Groq,
+ * Together, OpenRouter, DeepInfra, Ollama Cloud, and OpenAI itself. Only the
+ * base URL and model change between them.
+ *
+ * This is the provider to use in production. The "ollama" provider targets a
+ * machine-local daemon, so it cannot work from a serverless deployment — there
+ * is no localhost:11434 inside a Vercel function.
+ */
+async function openaiFetch(req: LLMRequest, stream: boolean): Promise<Response> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key) throw new Error("OPENAI_API_KEY is not set");
+
+  const messages = req.system
+    ? [{ role: "system", content: req.system }, ...req.messages]
+    : req.messages;
+
+  const res = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      messages,
+      stream,
+      max_tokens: req.maxTokens,
+      ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
+      ...(req.json ? { response_format: { type: "json_object" } } : {}),
+    }),
+  });
+
+  if (!res.ok) {
+    // Surface the provider's own message; it names the real cause (bad key,
+    // unknown model, rate limit) far better than the status code alone.
+    const detail = await res.text().catch(() => "");
+    throw new Error(`${OPENAI_BASE_URL} ${res.status}: ${detail.slice(0, 300)}`);
+  }
+  return res;
+}
+
+/** Server-sent events: `data: {json}` per line, ending with `data: [DONE]`. */
+function openaiTextStream(res: Response): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+
+  return new ReadableStream({
+    async start(controller) {
+      const reader = res.body?.getReader();
+      if (!reader) { controller.close(); return; }
+
+      let buffer = "";
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          // Keep the trailing partial line for the next read.
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("data:")) continue;
+            const payload = trimmed.slice(5).trim();
+            if (payload === "[DONE]") continue;
+
+            let chunk: { choices?: { delta?: { content?: string } }[] };
+            try { chunk = JSON.parse(payload); } catch { continue; }
+            const text = chunk.choices?.[0]?.delta?.content;
+            if (text) controller.enqueue(encoder.encode(text));
+          }
+        }
+        controller.close();
+      } catch (err) {
+        controller.error(err);
+      }
+    },
+  });
+}
+
 /* ─── Public API ──────────────────────────────────────────── */
 
 /**
@@ -174,6 +270,14 @@ export async function complete(req: LLMRequest): Promise<string> {
       messages: req.messages,
     });
     return anthropicText(msg.content);
+  }
+
+  if (activeProvider() === "openai") {
+    const res = await openaiFetch(req, false);
+    const data = (await res.json()) as {
+      choices?: { message?: { content?: string } }[];
+    };
+    return data.choices?.[0]?.message?.content ?? "";
   }
 
   const res = await ollamaFetch(req, false);
@@ -211,6 +315,10 @@ export async function streamText(req: LLMRequest): Promise<ReadableStream<Uint8A
         }
       },
     });
+  }
+
+  if (activeProvider() === "openai") {
+    return openaiTextStream(await openaiFetch(req, true));
   }
 
   return ollamaTextStream(await ollamaFetch(req, true));
