@@ -376,7 +376,12 @@ export default function FriendPage() {
           mayaTone: prefs.mayaTone ?? "gentle",
         }),
       });
-      if (!res.body) return;
+      // A failed route still resolves, and its body is the Next.js error
+      // page. Without these guards that HTML streamed into the chat as
+      // Maya's reply; now it reaches the catch below and she apologises
+      // instead. A bodyless response used to leave the user with nothing.
+      if (!res.ok)   throw new Error(`/api/friend responded ${res.status}`);
+      if (!res.body) throw new Error("/api/friend returned no body");
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -599,7 +604,9 @@ export default function FriendPage() {
               ? "bg-gradient-to-br from-pink-600 to-rose-600 text-white rounded-br-sm"
               : "bg-slate-800 text-slate-100 rounded-bl-sm"
           }`}>
-            {m.content || (
+            {/* Stripped again at render, not only while streaming, so replies
+                saved before the parser was fixed also display cleanly. */}
+            {(m.role === "assistant" ? stripEmotionTags(m.content) : m.content) || (
               <div className="flex gap-1 py-1 items-center">
                 {[0,150,300].map(d => <span key={d} className="w-2 h-2 bg-pink-400 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
               </div>

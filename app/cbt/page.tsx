@@ -75,21 +75,31 @@ export default function CBTPage() {
     setError("");
     setStep("loading");
 
-    const res = await fetch("/api/cbt", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ situation, thought, emotion }),
-    });
-    const data = await res.json();
-    if (data.error) { setError("Couldn't analyze. Try again."); setStep("form"); return; }
-    
-    // Save to localStorage
-    const savedResults = JSON.parse(localStorage.getItem("aicoax_cbt") || "[]");
-    savedResults.unshift({ id: Date.now().toString(), date: new Date().toISOString(), ...data });
-    localStorage.setItem("aicoax_cbt", JSON.stringify(savedResults.slice(0, 50)));
+    try {
+      const res = await fetch("/api/cbt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ situation, thought, emotion }),
+      });
+      // A failed route still resolves, and its body is an HTML error page —
+      // res.json() would throw with nothing to catch it and leave the user
+      // stuck on the loading screen.
+      if (!res.ok) throw new Error(`/api/cbt responded ${res.status}`);
+      const data = await res.json();
+      if (data.error) { setError("Couldn't analyze. Try again."); setStep("form"); return; }
 
-    setResult(data);
-    setStep("result");
+      // Save to localStorage
+      const savedResults = JSON.parse(localStorage.getItem("aicoax_cbt") || "[]");
+      savedResults.unshift({ id: Date.now().toString(), date: new Date().toISOString(), ...data });
+      localStorage.setItem("aicoax_cbt", JSON.stringify(savedResults.slice(0, 50)));
+
+      setResult(data);
+      setStep("result");
+    } catch (err) {
+      console.error("[cbt]", err);
+      setError("Couldn't reach the analysis service. Try again in a moment.");
+      setStep("form");
+    }
   };
 
   return (

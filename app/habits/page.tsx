@@ -108,6 +108,7 @@ export default function HabitsPage() {
         }]
       }),
     });
+    if (!res.ok) throw new Error(`/api/companion responded ${res.status}`);
     if (res.body) {
       const reader = res.body.getReader();
       const dec = new TextDecoder();

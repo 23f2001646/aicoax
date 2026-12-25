@@ -65,6 +65,7 @@ export default function JournalPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ entry: text }),
     });
+    if (!res.ok) throw new Error(`/api/journal responded ${res.status}`);
     if (!res.body) { setReflecting(false); return; }
 
     const reader = res.body.getReader();

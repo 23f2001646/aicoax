@@ -49,6 +49,7 @@ const LEVEL_CONFIG: Record<string, { color: string; bg: string; icon: string }> 
 
 export default function BurnoutPage() {
   const [step, setStep] = useState<"intro" | "questions" | "loading" | "result">("intro");
+  const [error, setError] = useState("");
   const [qIdx, setQIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<BurnoutResult | null>(null);
@@ -66,20 +67,30 @@ export default function BurnoutPage() {
 
   const submit = async (finalAnswers: Record<string, number>) => {
     setStep("loading");
-    const res = await fetch("/api/burnout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers: finalAnswers }),
-    });
-    const data = await res.json();
-    
-    // Save to localStorage
-    const savedResults = JSON.parse(localStorage.getItem("aicoax_burnout") || "[]");
-    savedResults.unshift({ id: Date.now().toString(), date: new Date().toISOString(), ...data });
-    localStorage.setItem("aicoax_burnout", JSON.stringify(savedResults.slice(0, 20)));
+    setError("");
+    try {
+      const res = await fetch("/api/burnout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ answers: finalAnswers }),
+      });
+      // A failed route still resolves with an HTML error page as its body, so
+      // res.json() throws. Without this the spinner never stopped.
+      if (!res.ok) throw new Error(`/api/burnout responded ${res.status}`);
+      const data = await res.json();
 
-    setResult(data);
-    setStep("result");
+      // Save to localStorage
+      const savedResults = JSON.parse(localStorage.getItem("aicoax_burnout") || "[]");
+      savedResults.unshift({ id: Date.now().toString(), date: new Date().toISOString(), ...data });
+      localStorage.setItem("aicoax_burnout", JSON.stringify(savedResults.slice(0, 20)));
+
+      setResult(data);
+      setStep("result");
+    } catch (err) {
+      console.error("[burnout]", err);
+      setError("Couldn't score your answers right now. Your responses are still here — try again in a moment.");
+      setStep("questions");
+    }
   };
 
   const progress = ((qIdx + 1) / QUESTIONS.length) * 100;
@@ -155,6 +166,12 @@ export default function BurnoutPage() {
                 </motion.div>
               </AnimatePresence>
             </motion.div>
+          )}
+
+          {step === "questions" && error && (
+            <div className="mb-4 rounded-xl border border-orange-700/50 bg-orange-900/20 px-4 py-3 text-sm text-orange-200">
+              {error}
+            </div>
           )}
 
           {step === "loading" && (

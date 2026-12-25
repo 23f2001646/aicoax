@@ -132,6 +132,7 @@ If this message contains crisis signals, self-harm intent, or severe distress, r
         }]
       }),
     });
+    if (!res.ok) throw new Error(`/api/companion responded ${res.status}`);
     if (!res.body) return null;
     const reader = res.body.getReader();
     const dec = new TextDecoder();

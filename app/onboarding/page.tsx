@@ -77,6 +77,7 @@ Start with a warm greeting using their name. Acknowledge how they're feeling wit
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: [{ role: "user", content: prompt }] }),
       });
+      if (!res.ok) throw new Error(`/api/companion responded ${res.status}`);
       if (!res.body) { setMayaMsg("Hey! I'm so glad you're here. Tell me — what's been going on? 💙"); setTyping(false); return; }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();

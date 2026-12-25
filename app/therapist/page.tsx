@@ -157,8 +157,12 @@ Recommend the best 2 platforms for this person in 3-4 warm sentences. Mention wh
         }]
       }),
     });
+    try {
+      // A failed route still resolves, and its body is an HTML error page —
+      // streaming that would print markup into the recommendation panel.
+      if (!res.ok) throw new Error(`/api/companion responded ${res.status}`);
+      if (!res.body) throw new Error("/api/companion returned no body");
 
-    if (res.body) {
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let acc = "";
@@ -168,8 +172,14 @@ Recommend the best 2 platforms for this person in 3-4 warm sentences. Mention wh
         acc += dec.decode(value, { stream: true });
         setRecommendation(acc);
       }
+    } catch (err) {
+      console.error("[therapist]", err);
+      setRecommendation(
+        "I couldn't pull a personalised recommendation just now — but every platform listed below is a real option, and the crisis lines are always open."
+      );
+    } finally {
+      setLoadingRec(false);
     }
-    setLoadingRec(false);
   }
 
   function generateReport() {

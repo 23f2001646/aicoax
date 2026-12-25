@@ -62,6 +62,7 @@ export default function ReportPage() {
   const [moods, setMoods]     = useState<MoodEntry[]>([]);
   const [report, setReport]   = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
+  const [reportError, setReportError] = useState("");
   const [checkin, setCheckin] = useState<number | null>(null);
   const [note, setNote]       = useState("");
   const [todayDone, setTodayDone] = useState(false);
@@ -92,6 +93,7 @@ export default function ReportPage() {
   const generateReport = useCallback(async () => {
     if (!user) return;
     setLoading(true);
+    setReportError("");
     const last14 = moods.slice(-14);
     const gratRaw = localStorage.getItem(uKey(user.id, "gratitude"));
     const gratItems = gratRaw ? JSON.parse(gratRaw).slice(-7).flatMap((e: {items:string[]}) => e.items) : [];
@@ -106,8 +108,12 @@ export default function ReportPage() {
           name: prefs?.mayaCallsMe || "friend",
         }),
       });
+      if (!res.ok) throw new Error(`/api/report responded ${res.status}`);
       const data = await res.json();
       setReport(data);
+    } catch (err) {
+      console.error("[report]", err);
+      setReportError("Couldn't build your report right now. Your mood data is safe — try again in a moment.");
     } finally {
       setLoading(false);
     }
