@@ -7,7 +7,7 @@ import { ArrowLeft, Send, Mic, MicOff, RefreshCw, Volume2, VolumeX, Sparkles } f
 import MayaAvatar, { type MayaPose } from "@/components/MayaAvatar";
 import { useApp } from "@/components/AppProviders";
 import { uKey } from "@/lib/auth";
-import { type Emotion, emotionTagPattern } from "@/lib/emotions";
+import { type Emotion, emotionTagPattern, stripEmotionTags } from "@/lib/emotions";
 
 interface Message { role: "user" | "assistant"; content: string; emotion?: Emotion; }
 
@@ -284,14 +284,14 @@ export default function FriendPage() {
       const { done, value } = await reader.read();
       if (done) break;
       acc += decoder.decode(value, { stream: true });
+      // The leading tag drives the avatar; every tag is removed from what the
+      // user reads and hears, since local models emit extra ones mid-reply.
       const match = acc.match(emotionTagPattern());
       if (match) {
         detectedEmotion = match[1].toLowerCase() as Emotion;
         setEmotion(detectedEmotion);
-        displayText = acc.slice(match[0].length);
-      } else {
-        displayText = acc;
       }
+      displayText = stripEmotionTags(acc);
       // Live subtitle updates as stream comes in
       setSubtitle(displayText || "…");
 
@@ -487,20 +487,39 @@ export default function FriendPage() {
             </div>
           </motion.div>
         ) : (
-          /* Only user bubbles */
-          <div className="max-w-2xl mx-auto space-y-3 pt-2 flex flex-col items-end">
-            {userMessages.map((m, i) => (
-              <motion.div key={i}
-                initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }}
-                className="flex gap-2 items-end justify-end">
-                <div className="max-w-[78%] rounded-2xl rounded-br-sm px-4 py-3 text-sm leading-relaxed bg-gradient-to-br from-pink-600 to-rose-600 text-white shadow-md shadow-pink-900/30">
-                  {m.content}
-                </div>
-                <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-sm shrink-0">
-                  {user?.avatar ?? "😊"}
-                </div>
-              </motion.div>
-            ))}
+          /* Full transcript — Maya speaks aloud, but her words stay on screen
+             so the conversation survives a reload. */
+          <div className="max-w-2xl mx-auto space-y-3 pt-2 flex flex-col items-stretch">
+            {messages.map((m, i) => {
+              // The stream seeds an empty assistant message before the first
+              // token; the thinking dots below cover that moment instead.
+              const text = m.role === "assistant" ? stripEmotionTags(m.content) : m.content;
+              if (!text.trim()) return null;
+
+              return m.role === "user" ? (
+                <motion.div key={i}
+                  initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }}
+                  className="flex gap-2 items-end justify-end">
+                  <div className="max-w-[78%] rounded-2xl rounded-br-sm px-4 py-3 text-sm leading-relaxed bg-gradient-to-br from-pink-600 to-rose-600 text-white shadow-md shadow-pink-900/30">
+                    {m.content}
+                  </div>
+                  <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-sm shrink-0">
+                    {user?.avatar ?? "😊"}
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div key={i}
+                  initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }}
+                  className="flex gap-2 items-end justify-start">
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center text-sm shrink-0">
+                    🧡
+                  </div>
+                  <div className="max-w-[78%] rounded-2xl rounded-bl-sm px-4 py-3 text-sm leading-relaxed bg-slate-800 border border-slate-700 text-slate-100 shadow-md shadow-slate-900/30">
+                    {text}
+                  </div>
+                </motion.div>
+              );
+            })}
 
             {/* Loading pulse while waiting for Maya */}
             {loading && (

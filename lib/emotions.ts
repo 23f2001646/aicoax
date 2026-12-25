@@ -63,6 +63,18 @@ export function emotionTagPattern(): RegExp {
   return new RegExp(`^\\[(${EMOTIONS.join("|")})\\]\\s*`, "i");
 }
 
+/**
+ * Remove every [emotion] tag from text meant for display or speech.
+ *
+ * The prompt asks for exactly one tag at the start, and hosted models comply,
+ * but smaller local models sprinkle extra tags mid-reply. Those used to reach
+ * the UI verbatim, because the parser only strips a leading tag. Use
+ * emotionTagPattern() to read the emotion, and this to render the words.
+ */
+export function stripEmotionTags(text: string): string {
+  return text.replace(new RegExp(`\\[(${EMOTIONS.join("|")})\\]\\s*`, "gi"), "").trimStart();
+}
+
 /** Narrowing helper for values arriving from the model or from persisted state. */
 export function isEmotion(value: unknown): value is Emotion {
   return typeof value === "string" && (EMOTIONS as readonly string[]).includes(value.toLowerCase());
