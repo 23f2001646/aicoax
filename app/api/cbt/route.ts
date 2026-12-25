@@ -11,13 +11,13 @@ export async function POST(req: Request) {
         role: "user",
         content: `Situation: ${situation}\nAutomatic thought: ${thought}\nEmotion felt: ${emotion}`,
       }],
-      // JSON mode fails hard, not softly: if the model runs out of budget
+      // JSON mode fails hard, not softly: if generation runs out of budget
       // mid-object the host rejects the whole response rather than returning
       // partial text, so the route throws instead of reporting a parse error.
-      // Output length varies run to run, so any budget near the typical size
-      // fails intermittently on identical input. The cap only bounds output
-      // and billing is on tokens produced, so it is set far clear of the
-      // margin rather than tuned close to it.
+      // The cap only bounds output and billing is on tokens produced, so it
+      // is set clear of the largest observed response rather than tuned near
+      // it. Note that a 500 here is far more often a rate limit than a
+      // truncation — check the provider's limits page before changing this.
       maxTokens: 6000,
       json: true,
     });

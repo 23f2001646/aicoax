@@ -68,7 +68,8 @@ Output ONLY valid JSON with this exact shape — no markdown, no extra text:
       // was not enough to close the object, and a host that validates JSON
       // mode output rejects the truncated result outright rather than
       // returning partial text — so this surfaced as a failed call, not a
-      // parse error.
+      // parse error. Note that a 500 here is far more often a rate limit
+      // than a truncation — check the provider's limits page first.
       maxTokens: 6000,
       json: true,
     });
