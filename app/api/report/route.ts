@@ -69,7 +69,7 @@ Output ONLY valid JSON with this exact shape — no markdown, no extra text:
       // mode output rejects the truncated result outright rather than
       // returning partial text — so this surfaced as a failed call, not a
       // parse error.
-      maxTokens: 2000,
+      maxTokens: 6000,
       json: true,
     });
 

@@ -13,10 +13,12 @@ export async function POST(req: Request) {
       }],
       // JSON mode fails hard, not softly: if the model runs out of budget
       // mid-object the host rejects the whole response rather than returning
-      // partial text. Output length varies run to run, so a budget that only
-      // just fits produces intermittent failures — burnout failed roughly
-      // half the time at 1200 on identical input. Sized with headroom.
-      maxTokens: 2500,
+      // partial text, so the route throws instead of reporting a parse error.
+      // Output length varies run to run, so any budget near the typical size
+      // fails intermittently on identical input. The cap only bounds output
+      // and billing is on tokens produced, so it is set far clear of the
+      // margin rather than tuned close to it.
+      maxTokens: 6000,
       json: true,
     });
 
