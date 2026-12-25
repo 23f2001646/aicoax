@@ -1,0 +1,16 @@
+# dependencies
+node_modules/
+
+# next.js build output
+.next/
+out/
+*.tsbuildinfo
+
+# environment — real values never get committed.
+# .env.example is deliberately NOT matched here; it is the documented template.
+.env
+.env*.local
+
+# logs and OS cruft
+*.log
+.DS_Store
