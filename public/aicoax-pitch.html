@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AiCoax — AI Mental Wellness Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#08000f;font-family:'Inter',sans-serif;overflow:hidden;user-select:none}
+
+/* ── SHELL ─────────────────────────────── */
+#deck{width:100vw;height:100vh;position:relative}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .65s ease}
+.slide.active{opacity:1;pointer-events:all}
+.si{width:1280px;max-width:100vw;height:720px;max-height:100vh;position:relative;overflow:hidden}
+
+/* ── NAV DOTS ───────────────────────────── */
+#nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:200}
+.dot{width:7px;height:7px;border-radius:50%;background:rgba(249,168,212,.28);cursor:pointer;transition:all .3s}
+.dot.on{background:#f9a8d4;width:22px;border-radius:4px}
+.arr{position:fixed;top:50%;transform:translateY(-50%);background:rgba(249,168,212,.1);border:1px solid rgba(249,168,212,.2);color:#f9a8d4;font-size:20px;width:42px;height:42px;border-radius:50%;cursor:pointer;z-index:200;display:flex;align-items:center;justify-content:center;transition:all .3s;backdrop-filter:blur(12px)}
+.arr:hover{background:rgba(249,168,212,.22);transform:translateY(-50%) scale(1.05)}
+#pv{left:14px}#nx{right:14px}
+#ctr{position:fixed;top:18px;right:22px;color:rgba(249,168,212,.4);font-size:12px;z-index:200;letter-spacing:.08em}
+#stit{position:fixed;top:18px;left:22px;color:rgba(249,168,212,.35);font-size:11px;z-index:200;letter-spacing:.12em;text-transform:uppercase}
+
+/* ── SHARED TOKENS ──────────────────────── */
+.stag{color:#f9a8d4;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px}
+.stag-t{color:#14b8a6;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px}
+.stag-v{color:#a78bfa;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px}
+.serif{font-family:'Playfair Display',serif}
+
+/* ── FADE-UP ANIM ───────────────────────── */
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.slide.active .a{animation:up .55s ease forwards;opacity:0}
+.slide.active .a:nth-child(1){animation-delay:.06s}
+.slide.active .a:nth-child(2){animation-delay:.16s}
+.slide.active .a:nth-child(3){animation-delay:.26s}
+.slide.active .a:nth-child(4){animation-delay:.36s}
+.slide.active .a:nth-child(5){animation-delay:.45s}
+.slide.active .a:nth-child(6){animation-delay:.53s}
+.slide.active .a:nth-child(7){animation-delay:.60s}
+
+/* ══════════════════════════════════════════
+   S1 · HERO
+══════════════════════════════════════════ */
+#s1 .si{background:linear-gradient(135deg,#0c0118 0%,#19052e 48%,#0e021e 100%)}
+#s1 .stars{position:absolute;inset:0;pointer-events:none;
+  background-image:
+    radial-gradient(1px 1px at 7% 16%,rgba(255,255,255,.6) 0%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 22% 58%,rgba(255,255,255,.35) 0%,transparent 100%),
+    radial-gradient(1px 1px at 65% 11%,rgba(255,255,255,.5) 0%,transparent 100%),
+    radial-gradient(1px 1px at 82% 70%,rgba(255,255,255,.28) 0%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 48% 83%,rgba(255,255,255,.4) 0%,transparent 100%),
+    radial-gradient(2px 2px at 14% 76%,rgba(249,168,212,.32) 0%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 91% 27%,rgba(167,139,250,.38) 0%,transparent 100%),
+    radial-gradient(1px 1px at 38% 38%,rgba(255,255,255,.22) 0%,transparent 100%),
+    radial-gradient(1px 1px at 58% 52%,rgba(249,168,212,.18) 0%,transparent 100%)}
+#s1 .o{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none}
+#s1 .o1{width:540px;height:540px;background:rgba(190,24,93,.17);top:-130px;right:-70px}
+#s1 .o2{width:400px;height:400px;background:rgba(167,139,250,.12);bottom:-90px;left:-70px}
+#s1 .o3{width:260px;height:260px;background:rgba(249,168,212,.07);top:50%;left:38%;transform:translate(-50%,-50%)}
+#s1 .maya{position:absolute;right:44px;bottom:0;height:95%;object-fit:contain;filter:drop-shadow(0 0 60px rgba(249,168,212,.4)) drop-shadow(0 20px 40px rgba(0,0,0,.5))}
+#s1 .ct{position:absolute;left:68px;top:50%;transform:translateY(-50%);max-width:550px}
+#s1 .badge{display:inline-flex;align-items:center;gap:8px;background:rgba(249,168,212,.1);border:1px solid rgba(249,168,212,.22);border-radius:100px;padding:7px 18px;margin-bottom:28px;color:#f9a8d4;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+#s1 h1{font-family:'Playfair Display',serif;font-size:78px;line-height:1.02;color:#fdf6f9;margin-bottom:6px}
+#s1 h1 em{color:#f9a8d4;font-style:italic}
+#s1 .sub{font-size:18px;color:rgba(253,246,249,.58);line-height:1.68;margin-bottom:36px;font-weight:300}
+#s1 .pills{display:flex;gap:14px}
+#s1 .pp{padding:12px 28px;border-radius:100px;font-size:14px;font-weight:600;cursor:pointer}
+#s1 .p1{background:linear-gradient(135deg,#be185d,#9333ea);color:#fff;box-shadow:0 4px 28px rgba(190,24,93,.45)}
+#s1 .p2{background:rgba(249,168,212,.08);border:1px solid rgba(249,168,212,.28);color:#f9a8d4}
+#s1 .ml{position:absolute;right:200px;bottom:32px;color:rgba(249,168,212,.5);font-size:10px;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+#s1 .ml::before{content:'';width:24px;height:1px;background:rgba(249,168,212,.32)}
+/* aicoax wordmark */
+#s1 .wm{position:absolute;top:28px;left:68px;font-family:'Playfair Display',serif;font-size:22px;color:#fdf6f9;letter-spacing:-.01em}
+#s1 .wm span{color:#f9a8d4;font-style:italic}
+
+/* ══════════════════════════════════════════
+   S2 · PROBLEM
+══════════════════════════════════════════ */
+#s2 .si{background:linear-gradient(160deg,#060010 0%,#110420 55%,#09011a 100%);display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:0 68px;gap:52px}
+#s2 .bar{width:44px;height:3px;background:linear-gradient(90deg,#be185d,#a78bfa);border-radius:2px;margin-bottom:20px}
+#s2 h2{font-family:'Playfair Display',serif;font-size:44px;color:#fdf6f9;line-height:1.18;margin-bottom:16px}
+#s2 h2 em{color:#f9a8d4;font-style:italic}
+#s2 .desc{color:rgba(253,246,249,.55);font-size:15px;line-height:1.72}
+#s2 .stats{display:flex;flex-direction:column;gap:16px}
+#s2 .sc{background:rgba(249,168,212,.055);border:1px solid rgba(249,168,212,.13);border-radius:20px;padding:20px 24px;display:flex;align-items:center;gap:18px;position:relative;overflow:hidden}
+#s2 .sc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#be185d,#9333ea)}
+#s2 .sc .n{font-family:'Playfair Display',serif;font-size:44px;font-weight:700;color:#f9a8d4;min-width:90px}
+#s2 .sc .l{color:rgba(253,246,249,.62);font-size:14px;line-height:1.55}
+
+/* ══════════════════════════════════════════
+   S3 · MEET MAYA
+══════════════════════════════════════════ */
+#s3 .si{background:linear-gradient(135deg,#0f0220 0%,#19092c 50%,#0f0218 100%);display:flex}
+#s3 .lp{width:38%;background:rgba(249,168,212,.04);border-right:1px solid rgba(249,168,212,.1);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;position:relative}
+#s3 .lp::before{content:'';position:absolute;top:0;left:0;right:0;height:180px;background:linear-gradient(180deg,rgba(190,24,93,.14),transparent)}
+#s3 .lp::after{content:'Maya';position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:rgba(249,168,212,.45);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+#s3 .mf{height:93%;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 0 60px rgba(249,168,212,.32))}
+#s3 .rp{flex:1;padding:52px 48px;display:flex;flex-direction:column;justify-content:center}
+#s3 h2{font-family:'Playfair Display',serif;font-size:48px;color:#fdf6f9;line-height:1.14;margin-bottom:24px}
+#s3 h2 em{color:#f9a8d4;font-style:italic}
+#s3 .trs{display:flex;flex-direction:column;gap:12px;margin-bottom:28px}
+#s3 .tr{display:flex;align-items:flex-start;gap:14px;background:rgba(249,168,212,.05);border:1px solid rgba(249,168,212,.1);border-radius:14px;padding:14px 16px}
+#s3 .ti{font-size:24px;flex-shrink:0;margin-top:1px}
+#s3 .tt{color:#fdf6f9;font-weight:600;font-size:14px;margin-bottom:3px}
+#s3 .td{color:rgba(253,246,249,.5);font-size:12px;line-height:1.5}
+#s3 .chip-row{display:flex;gap:8px;flex-wrap:wrap}
+#s3 .clbl{color:rgba(249,168,212,.5);font-size:10px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:9px}
+#s3 .chip{padding:6px 14px;border-radius:100px;font-size:12px;border:1px solid rgba(249,168,212,.2);color:#f9a8d4;background:rgba(249,168,212,.07)}
+
+/* ══════════════════════════════════════════
+   S4 · FEATURES
+══════════════════════════════════════════ */
+#s4 .si{background:linear-gradient(135deg,#07001a 0%,#130430 52%,#07001a 100%);padding:48px 64px;display:flex;flex-direction:column}
+#s4 h2{font-family:'Playfair Display',serif;font-size:40px;color:#fdf6f9;margin-bottom:32px}
+#s4 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;flex:1}
+#s4 .fc{background:rgba(249,168,212,.05);border:1px solid rgba(249,168,212,.1);border-radius:18px;padding:24px 20px;position:relative;overflow:hidden;transition:all .3s}
+#s4 .fc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(249,168,212,.45),transparent)}
+#s4 .fc.hi{background:linear-gradient(135deg,rgba(190,24,93,.14),rgba(147,51,234,.1));border-color:rgba(249,168,212,.26)}
+#s4 .fi{font-size:32px;margin-bottom:10px;display:block}
+#s4 .fn2{color:#fdf6f9;font-weight:600;font-size:14px;margin-bottom:6px}
+#s4 .fd{color:rgba(253,246,249,.5);font-size:12px;line-height:1.6}
+#s4 .badge-new{position:absolute;top:14px;right:14px;background:rgba(190,24,93,.3);border:1px solid rgba(249,168,212,.25);border-radius:100px;padding:3px 10px;color:#f9a8d4;font-size:10px;font-weight:600;letter-spacing:.06em}
+
+/* ══════════════════════════════════════════
+   S5 · SCREENSHOTS / UI
+══════════════════════════════════════════ */
+#s5 .si{background:linear-gradient(160deg,#060010 0%,#10041f 50%,#07001a 100%);padding:52px 64px;display:flex;flex-direction:column}
+#s5 h2{font-family:'Playfair Display',serif;font-size:40px;color:#fdf6f9;margin-bottom:36px}
+#s5 .screens{display:grid;grid-template-columns:2fr 1fr 1fr;gap:18px;flex:1}
+#s5 .screen{border-radius:16px;overflow:hidden;border:1px solid rgba(249,168,212,.15);position:relative;background:#0a0118}
+#s5 .screen .hd{background:rgba(249,168,212,.08);padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(249,168,212,.1)}
+#s5 .dot3{display:flex;gap:5px}
+#s5 .dot3 span{width:8px;height:8px;border-radius:50%}
+#s5 .screen-body{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}
+/* chat bubbles mock */
+#s5 .cb-maya{background:rgba(249,168,212,.1);border:1px solid rgba(249,168,212,.15);border-radius:12px 12px 12px 4px;padding:10px 14px;font-size:12px;color:rgba(253,246,249,.8);line-height:1.5;max-width:80%;display:flex;gap:8px;align-items:flex-start}
+#s5 .cb-user{background:linear-gradient(135deg,rgba(190,24,93,.4),rgba(124,58,237,.3));border:1px solid rgba(249,168,212,.2);border-radius:12px 12px 4px 12px;padding:10px 14px;font-size:12px;color:#fdf6f9;line-height:1.5;max-width:76%;margin-left:auto}
+#s5 .screen-title{font-size:11px;color:rgba(249,168,212,.5);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+#s5 .sm-card{background:rgba(249,168,212,.07);border:1px solid rgba(249,168,212,.12);border-radius:12px;padding:12px}
+#s5 .mood-bar{height:6px;border-radius:3px;background:linear-gradient(90deg,#be185d,#9333ea,#14b8a6);margin-top:6px}
+/* voice mode mock */
+#s5 .voice-ring{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#be185d,#9333ea);margin:12px auto;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 0 10px rgba(190,24,93,.2),0 0 0 20px rgba(190,24,93,.08)}
+
+/* ══════════════════════════════════════════
+   S6 · HOW IT WORKS
+══════════════════════════════════════════ */
+#s6 .si{background:radial-gradient(ellipse at center,#1a0530 0%,#05000e 68%);padding:52px 64px;display:flex;flex-direction:column}
+#s6 h2{font-family:'Playfair Display',serif;font-size:40px;color:#fdf6f9;margin-bottom:40px}
+#s6 .steps{display:flex;align-items:flex-start;flex:1;gap:0}
+#s6 .step{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+#s6 .step:not(:last-child)::after{content:'';position:absolute;top:28px;left:57%;right:-43%;height:2px;background:linear-gradient(90deg,rgba(167,139,250,.5),rgba(249,168,212,.2))}
+#s6 .sn{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#7c3aed,#be185d);color:#fff;font-size:20px;font-weight:700;margin-bottom:18px;position:relative;z-index:1;box-shadow:0 0 28px rgba(124,58,237,.42)}
+#s6 .si2{font-size:28px;margin-bottom:10px}
+#s6 .st{color:#fdf6f9;font-weight:600;font-size:15px;margin-bottom:7px}
+#s6 .sd{color:rgba(253,246,249,.5);font-size:13px;line-height:1.6;max-width:170px}
+#s6 .maya-quote{display:flex;align-items:center;gap:18px;background:rgba(249,168,212,.07);border:1px solid rgba(249,168,212,.13);border-radius:18px;padding:20px 26px;margin-top:36px}
+#s6 .qb{background:linear-gradient(135deg,rgba(190,24,93,.26),rgba(124,58,237,.18));border:1px solid rgba(249,168,212,.17);border-radius:14px;padding:14px 20px 14px 30px;color:#fdf6f9;font-size:14px;font-style:italic;flex:1;position:relative}
+#s6 .qb::before{content:'"';font-size:30px;color:rgba(249,168,212,.35);position:absolute;top:3px;left:10px;font-family:'Playfair Display',serif}
+#s6 .qa{font-size:36px}
+
+/* ══════════════════════════════════════════
+   S7 · TECH STACK
+══════════════════════════════════════════ */
+#s7 .si{background:linear-gradient(160deg,#05000e 0%,#0d001e 50%,#12002e 100%);padding:52px 64px;display:flex;flex-direction:column}
+#s7 h2{font-family:'Playfair Display',serif;font-size:40px;color:#fdf6f9;margin-bottom:36px}
+#s7 .tg{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+#s7 .tc{background:rgba(20,184,166,.06);border:1px solid rgba(20,184,166,.14);border-radius:16px;padding:20px 16px;text-align:center;position:relative;overflow:hidden}
+#s7 .tc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(20,184,166,.5),transparent)}
+#s7 .tci{font-size:32px;margin-bottom:8px}
+#s7 .tcn{color:#fdf6f9;font-weight:600;font-size:13px;margin-bottom:3px}
+#s7 .tcr{color:rgba(20,184,166,.8);font-size:11px}
+#s7 .ab{background:rgba(20,184,166,.07);border:1px solid rgba(20,184,166,.13);border-radius:14px;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+#s7 .ai{text-align:center;flex:1}
+#s7 .al{color:rgba(20,184,166,.7);font-size:10px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+#s7 .av{color:#fdf6f9;font-size:14px;font-weight:500}
+#s7 .as{color:rgba(20,184,166,.28);font-size:18px}
+#s7 .tlabel{background:rgba(167,139,250,.07);border:1px solid rgba(167,139,250,.14);border-radius:14px;padding:16px 22px;display:flex;align-items:center;justify-content:space-between}
+#s7 .tl{color:rgba(167,139,250,.7);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+#s7 .tv{color:#fdf6f9;font-size:13px;font-weight:500}
+
+/* ══════════════════════════════════════════
+   S8 · VISION & IMPACT
+══════════════════════════════════════════ */
+#s8 .si{background:linear-gradient(135deg,#0c0118 0%,#190430 45%,#0e021e 100%);display:grid;grid-template-columns:1fr 1fr}
+#s8 .lft{padding:56px 48px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid rgba(249,168,212,.1)}
+#s8 h2{font-family:'Playfair Display',serif;font-size:42px;color:#fdf6f9;line-height:1.15;margin-bottom:24px}
+#s8 h2 em{color:#f9a8d4;font-style:italic}
+#s8 .il{display:flex;flex-direction:column;gap:13px;margin-bottom:30px}
+#s8 .ii{display:flex;align-items:flex-start;gap:12px}
+#s8 .id{width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,#be185d,#a78bfa);flex-shrink:0;margin-top:6px}
+#s8 .it{color:rgba(253,246,249,.7);font-size:14px;line-height:1.5}
+#s8 .rgt{padding:56px 48px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+#s8 .mc{background:rgba(249,168,212,.07);border:1px solid rgba(249,168,212,.13);border-radius:18px;padding:20px 24px;display:flex;align-items:center;gap:16px}
+#s8 .mv{font-family:'Playfair Display',serif;font-size:44px;font-weight:700;color:#f9a8d4;min-width:100px}
+#s8 .ml2{color:rgba(253,246,249,.55);font-size:13px;line-height:1.55}
+
+/* ══════════════════════════════════════════
+   S9 · CTA
+══════════════════════════════════════════ */
+#s9 .si{background:linear-gradient(135deg,#0c0118 0%,#19052e 50%,#0e021e 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#s9 .bo1{position:absolute;width:620px;height:620px;background:rgba(190,24,93,.11);border-radius:50%;filter:blur(100px);top:50%;left:50%;transform:translate(-50%,-50%)}
+#s9 .bo2{position:absolute;width:380px;height:380px;background:rgba(167,139,250,.09);border-radius:50%;filter:blur(80px);top:10%;right:5%}
+#s9 .maya-s{position:absolute;right:32px;bottom:0;height:84%;object-fit:contain;filter:drop-shadow(0 0 40px rgba(249,168,212,.32));opacity:.9}
+#s9 .cnt{position:relative;z-index:1;max-width:640px}
+#s9 .hts{font-size:24px;margin-bottom:12px;letter-spacing:.12em}
+#s9 .badge{display:inline-flex;align-items:center;gap:8px;background:rgba(249,168,212,.1);border:1px solid rgba(249,168,212,.2);border-radius:100px;padding:7px 18px;margin-bottom:24px;color:#f9a8d4;font-size:11px;letter-spacing:.1em}
+#s9 h2{font-family:'Playfair Display',serif;font-size:58px;color:#fdf6f9;line-height:1.1;margin-bottom:18px}
+#s9 h2 span{color:#f9a8d4;font-style:italic}
+#s9 p{color:rgba(253,246,249,.55);font-size:17px;line-height:1.68;margin-bottom:36px;font-weight:300}
+#s9 .btns{display:flex;gap:14px;justify-content:center;margin-bottom:36px}
+#s9 .bm{padding:15px 36px;border-radius:100px;background:linear-gradient(135deg,#be185d,#9333ea);color:#fff;font-size:15px;font-weight:600;border:none;cursor:pointer;box-shadow:0 4px 32px rgba(190,24,93,.42)}
+#s9 .bg2{padding:15px 36px;border-radius:100px;background:transparent;border:1px solid rgba(249,168,212,.3);color:#f9a8d4;font-size:15px;font-weight:500;cursor:pointer}
+#s9 .fn{color:rgba(249,168,212,.35);font-size:11px;letter-spacing:.06em}
+#s9 .social{display:flex;gap:16px;justify-content:center;margin-top:20px}
+#s9 .si-item{color:rgba(249,168,212,.4);font-size:12px;letter-spacing:.06em;padding:4px 12px;border:1px solid rgba(249,168,212,.15);border-radius:100px}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- ══ S1 HERO ══ -->
+<div class="slide active" id="s1">
+  <div class="si">
+    <div class="stars"></div>
+    <div class="o o1"></div><div class="o o2"></div><div class="o o3"></div>
+    <div class="wm">Ai<span>Coax</span></div>
+    <img class="maya" src="avatars/happy.png" alt="Maya"
+         onerror="this.src='avatars/neutral.png';this.onerror=null"/>
+    <div class="ct">
+      <div class="badge a">✦ &nbsp;AI Mental Wellness Companion</div>
+      <h1 class="a">Meet <em>AiCoax</em></h1>
+      <p class="sub a">Your personal AI companion who listens,<br/>understands, and walks with you — always.</p>
+      <div class="pills a">
+        <div class="pp p1">Explore AiCoax →</div>
+        <div class="pp p2">Watch Demo</div>
+      </div>
+    </div>
+    <div class="ml">Maya · Your AI Companion</div>
+  </div>
+</div>
+
+<!-- ══ S2 PROBLEM ══ -->
+<div class="slide" id="s2">
+  <div class="si">
+    <div class="a">
+      <div class="bar"></div>
+      <div class="stag">The Problem</div>
+      <h2>Mental health is a <em>crisis</em><br/>hiding in plain sight</h2>
+      <p class="desc" style="margin-top:14px">Millions struggle daily — but stigma, cost &amp; waitlists keep real support out of reach. People suffer in silence when they need someone most.</p>
+    </div>
+    <div class="stats a">
+      <div class="sc"><div class="n">1 in 5</div><div class="l">Indians experience a mental health condition — yet <strong style="color:#f9a8d4">80% never seek help</strong></div></div>
+      <div class="sc"><div class="n">₹2500+</div><div class="l">Average therapy session cost — unaffordable for most students &amp; young professionals</div></div>
+      <div class="sc"><div class="n">6 wks</div><div class="l">Average wait time to see a therapist — far too long for someone in distress right now</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S3 MEET MAYA ══ -->
+<div class="slide" id="s3">
+  <div class="si">
+    <div class="lp">
+      <img class="mf" src="avatars/happy.png" alt="Maya"
+           onerror="this.src='avatars/neutral.png';this.onerror=null"/>
+    </div>
+    <div class="rp">
+      <div class="stag a">Your companion</div>
+      <h2 class="a">Meet <em>Maya</em><br/>She actually gets you</h2>
+      <div class="trs a">
+        <div class="tr"><div class="ti">💜</div><div><div class="tt">Emotionally Intelligent</div><div class="td">Reads your mood, detects distress, adjusts tone in real-time — like a friend who truly listens.</div></div></div>
+        <div class="tr"><div class="ti">🎙️</div><div><div class="tt">Voice-First Conversations</div><div class="td">Full voice call mode — talk naturally, no typing needed. Just speak your heart.</div></div></div>
+        <div class="tr"><div class="ti">🌍</div><div><div class="tt">Speaks Your Language</div><div class="td">Hindi, Tamil, Telugu, Bengali and 16+ languages — comfort in your mother tongue.</div></div></div>
+        <div class="tr"><div class="ti">🧠</div><div><div class="tt">Powered by Claude AI</div><div class="td">Anthropic's Claude Sonnet — one of the world's most advanced AI models.</div></div></div>
+      </div>
+      <div class="a">
+        <div class="clbl">Choose Maya's tone</div>
+        <div class="chip-row">
+          <div class="chip">🌸 Gentle</div>
+          <div class="chip">🎯 Direct</div>
+          <div class="chip">✨ Fun</div>
+          <div class="chip">🔥 Motivational</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S4 FEATURES ══ -->
+<div class="slide" id="s4">
+  <div class="si">
+    <div class="stag a">Everything you need</div>
+    <h2 class="a">A complete wellbeing ecosystem</h2>
+    <div class="grid a">
+      <div class="fc hi">
+        <div class="badge-new">CORE</div>
+        <span class="fi">🤗</span>
+        <div class="fn2">Talk to Maya</div>
+        <div class="fd">24/7 AI companion with emotional intelligence, voice mode &amp; personalised responses in your language.</div>
+      </div>
+      <div class="fc">
+        <span class="fi">📊</span>
+        <div class="fn2">Mood Tracking</div>
+        <div class="fd">Daily check-ins with beautiful charts. Spot patterns, triggers &amp; growth over time.</div>
+      </div>
+      <div class="fc">
+        <span class="fi">🔥</span>
+        <div class="fn2">Burnout Compass</div>
+        <div class="fd">AI-powered burnout assessment with personalised recovery roadmap &amp; Maya's guidance.</div>
+      </div>
+      <div class="fc">
+        <span class="fi">✅</span>
+        <div class="fn2">Habit Tracker</div>
+        <div class="fd">Build wellness habits with streaks. See how habits correlate with your mood scores.</div>
+      </div>
+      <div class="fc">
+        <span class="fi">🙏</span>
+        <div class="fn2">Gratitude Journal</div>
+        <div class="fd">Daily gratitude practice with weekly AI reflections on your themes &amp; growth.</div>
+      </div>
+      <div class="fc">
+        <span class="fi">👥</span>
+        <div class="fn2">Peer Support Groups</div>
+        <div class="fd">Anonymous rooms — Anxiety, Burnout, Students. Real community, Maya-moderated.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S5 UI PREVIEW ══ -->
+<div class="slide" id="s5">
+  <div class="si">
+    <div class="stag a">Live product</div>
+    <h2 class="a">Beautiful, intuitive experience</h2>
+    <div class="screens a">
+      <!-- Chat screen mock -->
+      <div class="screen" style="display:flex;flex-direction:column">
+        <div class="hd">
+          <div class="dot3"><span style="background:#ff5f56"></span><span style="background:#ffbd2e"></span><span style="background:#27c93f"></span></div>
+          <span style="color:rgba(249,168,212,.6);font-size:11px;margin-left:8px">Maya — Chat</span>
+        </div>
+        <div class="screen-body" style="flex:1">
+          <div class="cb-maya"><span style="font-size:18px">🌸</span><span>Hey! How are you feeling today? I'm here for you 💙</span></div>
+          <div class="cb-user">I've been really stressed about my exams…</div>
+          <div class="cb-maya"><span style="font-size:18px">🤗</span><span>That sounds really tough. Let's work through this together. What's worrying you the most?</span></div>
+          <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+            <div style="background:rgba(249,168,212,.1);border:1px solid rgba(249,168,212,.2);border-radius:100px;padding:5px 12px;font-size:11px;color:#f9a8d4">🫂 I need a hug</div>
+            <div style="background:rgba(249,168,212,.1);border:1px solid rgba(249,168,212,.2);border-radius:100px;padding:5px 12px;font-size:11px;color:#f9a8d4">💪 Hype me up</div>
+          </div>
+        </div>
+      </div>
+      <!-- Mood tracker mock -->
+      <div class="screen" style="display:flex;flex-direction:column">
+        <div class="hd">
+          <div class="dot3"><span style="background:#ff5f56"></span><span style="background:#ffbd2e"></span><span style="background:#27c93f"></span></div>
+          <span style="color:rgba(249,168,212,.6);font-size:11px;margin-left:8px">Mood Tracker</span>
+        </div>
+        <div class="screen-body">
+          <div class="screen-title">This Week</div>
+          <div style="display:flex;align-items:flex-end;gap:5px;height:60px;margin-bottom:10px">
+            <div style="flex:1;background:rgba(190,24,93,.5);border-radius:4px 4px 0 0;height:40%"></div>
+            <div style="flex:1;background:rgba(190,24,93,.5);border-radius:4px 4px 0 0;height:55%"></div>
+            <div style="flex:1;background:rgba(190,24,93,.5);border-radius:4px 4px 0 0;height:35%"></div>
+            <div style="flex:1;background:rgba(147,51,234,.7);border-radius:4px 4px 0 0;height:65%"></div>
+            <div style="flex:1;background:rgba(20,184,166,.7);border-radius:4px 4px 0 0;height:80%"></div>
+            <div style="flex:1;background:rgba(20,184,166,.8);border-radius:4px 4px 0 0;height:75%"></div>
+            <div style="flex:1;background:rgba(20,184,166,.9);border-radius:4px 4px 0 0;height:90%"></div>
+          </div>
+          <div class="sm-card">
+            <div style="color:rgba(249,168,212,.6);font-size:10px;margin-bottom:4px">AVERAGE MOOD</div>
+            <div style="color:#fdf6f9;font-size:20px;font-weight:700;font-family:'Playfair Display',serif">3.8 / 5 😊</div>
+            <div class="mood-bar" style="margin-top:8px"></div>
+          </div>
+          <div class="sm-card" style="margin-top:8px">
+            <div style="color:rgba(20,184,166,.7);font-size:10px;margin-bottom:3px">MAYA INSIGHT</div>
+            <div style="color:rgba(253,246,249,.7);font-size:11px;line-height:1.4">"You feel 2× better on days you exercise 🏃"</div>
+          </div>
+        </div>
+      </div>
+      <!-- Voice mode mock -->
+      <div class="screen" style="display:flex;flex-direction:column">
+        <div class="hd">
+          <div class="dot3"><span style="background:#ff5f56"></span><span style="background:#ffbd2e"></span><span style="background:#27c93f"></span></div>
+          <span style="color:rgba(249,168,212,.6);font-size:11px;margin-left:8px">Voice Call</span>
+        </div>
+        <div class="screen-body" style="align-items:center;justify-content:center;text-align:center">
+          <div style="color:rgba(249,168,212,.5);font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px">Maya is speaking…</div>
+          <div class="voice-ring">🌸</div>
+          <div style="display:flex;gap:4px;align-items:flex-end;height:28px;justify-content:center;margin-top:12px">
+            <div style="width:3px;background:#f9a8d4;border-radius:2px;height:60%;animation:bar .6s ease-in-out infinite alternate"></div>
+            <div style="width:3px;background:#f9a8d4;border-radius:2px;height:100%;animation:bar .6s ease-in-out infinite alternate .1s"></div>
+            <div style="width:3px;background:#f9a8d4;border-radius:2px;height:40%;animation:bar .6s ease-in-out infinite alternate .2s"></div>
+            <div style="width:3px;background:#f9a8d4;border-radius:2px;height:80%;animation:bar .6s ease-in-out infinite alternate .05s"></div>
+            <div style="width:3px;background:#f9a8d4;border-radius:2px;height:50%;animation:bar .6s ease-in-out infinite alternate .15s"></div>
+          </div>
+          <div style="color:rgba(253,246,249,.55);font-size:11px;margin-top:12px;line-height:1.5">"You did so well today.<br/>I'm really proud of you 💜"</div>
+          <div style="margin-top:14px;background:rgba(249,168,212,.1);border:1px solid rgba(249,168,212,.2);border-radius:100px;padding:6px 16px;font-size:11px;color:#f9a8d4">🎙 Tap to respond</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S6 HOW IT WORKS ══ -->
+<div class="slide" id="s6">
+  <div class="si">
+    <div class="stag-v a">Simple &amp; powerful</div>
+    <h2 class="a">How AiCoax works</h2>
+    <div class="steps a">
+      <div class="step"><div class="sn">1</div><div class="si2">👤</div><div class="st">Create Profile</div><div class="sd">Quick onboarding — tell Maya what you need and how you like support.</div></div>
+      <div class="step"><div class="sn">2</div><div class="si2">💬</div><div class="st">Talk to Maya</div><div class="sd">Chat or call — Maya listens, responds warmly, remembers what matters.</div></div>
+      <div class="step"><div class="sn">3</div><div class="si2">📈</div><div class="st">Track Growth</div><div class="sd">Log moods, habits, gratitude. Watch wellbeing improve week by week.</div></div>
+      <div class="step"><div class="sn">4</div><div class="si2">🌱</div><div class="st">Real Support</div><div class="sd">Connect with vetted therapists or peer support groups when ready.</div></div>
+    </div>
+    <div class="maya-quote a">
+      <div class="qa">🌸</div>
+      <div class="qb">Hey, I noticed you've been feeling low this week — that's completely okay. I'm here. Want to talk about what's been heavy on your heart?</div>
+      <img src="avatars/coaxing.png" alt="" style="height:70px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(249,168,212,.3))" onerror="this.style.display='none'"/>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S7 TECH ══ -->
+<div class="slide" id="s7">
+  <div class="si">
+    <div class="stag-t a">Engineering excellence</div>
+    <h2 class="a">The technology behind Maya</h2>
+    <div class="tg a">
+      <div class="tc"><div class="tci">🧠</div><div class="tcn">Claude Sonnet 4.6</div><div class="tcr">AI Brain · Anthropic</div></div>
+      <div class="tc"><div class="tci">⚡</div><div class="tcn">Next.js 16</div><div class="tcr">App Framework · Vercel</div></div>
+      <div class="tc"><div class="tci">🗄️</div><div class="tcn">Supabase</div><div class="tcr">Realtime Database</div></div>
+      <div class="tc"><div class="tci">🎙️</div><div class="tcn">Web Speech API</div><div class="tcr">Voice Conversations</div></div>
+    </div>
+    <div class="ab a">
+      <div class="ai"><div class="al">Response Time</div><div class="av">&lt;800ms</div></div>
+      <div class="as">·</div>
+      <div class="ai"><div class="al">Languages</div><div class="av">16+</div></div>
+      <div class="as">·</div>
+      <div class="ai"><div class="al">UI Themes</div><div class="av">6 Beautiful</div></div>
+      <div class="as">·</div>
+      <div class="ai"><div class="al">Platform</div><div class="av">PWA · Web · Mobile</div></div>
+      <div class="as">·</div>
+      <div class="ai"><div class="al">Privacy</div><div class="av">Encrypted</div></div>
+    </div>
+    <div class="tlabel a">
+      <div class="ai"><div class="tl">Frontend</div><div class="tv">Next.js + TypeScript + Tailwind v4</div></div>
+      <div class="as" style="color:rgba(167,139,250,.25)">·</div>
+      <div class="ai"><div class="tl">AI Layer</div><div class="tv">Claude API streaming + custom prompts</div></div>
+      <div class="as" style="color:rgba(167,139,250,.25)">·</div>
+      <div class="ai"><div class="tl">Backend</div><div class="tv">Supabase Realtime + Edge Functions</div></div>
+      <div class="as" style="color:rgba(167,139,250,.25)">·</div>
+      <div class="ai"><div class="tl">Deploy</div><div class="tv">Vercel · Global CDN</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S8 VISION ══ -->
+<div class="slide" id="s8">
+  <div class="si">
+    <div class="lft">
+      <div class="stag a">Our vision</div>
+      <h2 class="a">Mental wellness,<br/><em>accessible to all</em></h2>
+      <div class="il a">
+        <div class="ii"><div class="id"></div><div class="it">Free tier always available — no one left behind</div></div>
+        <div class="ii"><div class="id"></div><div class="it">Bridges the gap between self-care and professional therapy</div></div>
+        <div class="ii"><div class="id"></div><div class="it">Built for India — multilingual, culturally sensitive</div></div>
+        <div class="ii"><div class="id"></div><div class="it">Crisis support with real hotlines (iCall · Vandrevala · Wysa)</div></div>
+        <div class="ii"><div class="id"></div><div class="it">Therapist marketplace for seamless care escalation</div></div>
+        <div class="ii"><div class="id"></div><div class="it">Community peer support — you're never alone</div></div>
+      </div>
+    </div>
+    <div class="rgt">
+      <div class="mc a"><div class="mv">150M+</div><div class="ml2">Indians who need mental health support but can't access it today</div></div>
+      <div class="mc a"><div class="mv">₹0</div><div class="ml2">Cost to start talking to Maya — always free, always caring</div></div>
+      <div class="mc a"><div class="mv">24/7</div><div class="ml2">Maya is there at 3am when no one else is — no appointments, no waitlist</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S9 CTA ══ -->
+<div class="slide" id="s9">
+  <div class="si">
+    <div class="bo1"></div><div class="bo2"></div>
+    <img class="maya-s" src="avatars/happy.png" alt="Maya"
+         onerror="this.style.display='none'"/>
+    <div class="cnt">
+      <div class="hts a">🌸 &nbsp;💜 &nbsp;🌸</div>
+      <div class="badge a">✦ &nbsp;Start your journey today</div>
+      <h2 class="a">You deserve<br/><span>someone in your corner</span></h2>
+      <p class="a">AiCoax is more than an app — it's a companion who shows up every single day, no judgment, no waitlist, no cost. Just Maya and you.</p>
+      <div class="btns a">
+        <button class="bm">Talk to Maya Now</button>
+        <button class="bg2">Learn More</button>
+      </div>
+      <div class="fn a">Built with love · Powered by Claude AI · Privacy-first · Always free to start</div>
+      <div class="social a">
+        <div class="si-item">aicoax.app</div>
+        <div class="si-item">@aicoax</div>
+        <div class="si-item">Product Hunt →</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<button class="arr" id="pv">‹</button>
+<button class="arr" id="nx">›</button>
+<div id="nav"></div>
+<div id="ctr"></div>
+<div id="stit">AiCoax</div>
+
+<style>
+@keyframes bar{from{transform:scaleY(.4)}to{transform:scaleY(1)}}
+</style>
+
+<script>
+const slides=document.querySelectorAll('.slide');
+const nav=document.getElementById('nav');
+const ctr=document.getElementById('ctr');
+const titles=['Hero','Problem','Meet Maya','Features','UI Preview','How It Works','Tech Stack','Vision','Get Started'];
+let cur=0;
+
+slides.forEach((_,i)=>{
+  const d=document.createElement('div');
+  d.className='dot'+(i===0?' on':'');
+  d.onclick=()=>go(i);
+  nav.appendChild(d);
+});
+
+function go(n){
+  slides[cur].classList.remove('active');
+  nav.children[cur].classList.remove('on');
+  cur=(n+slides.length)%slides.length;
+  slides[cur].classList.add('active');
+  nav.children[cur].classList.add('on');
+  ctr.textContent=`${cur+1} / ${slides.length}`;
+  document.getElementById('stit').textContent='AiCoax · '+titles[cur];
+}
+
+go(0);
+document.getElementById('pv').onclick=()=>go(cur-1);
+document.getElementById('nx').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(cur+1)}
+  if(e.key==='ArrowLeft')go(cur-1);
+  if(e.key==='Escape')go(0);
+});
+
+// Swipe
+let tx=0;
+document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{
+  const d=e.changedTouches[0].clientX-tx;
+  if(Math.abs(d)>45)go(d<0?cur+1:cur-1);
+},{passive:true});
+</script>
+</body>
+</html>
