@@ -13,6 +13,37 @@ interface Message { role: "user" | "assistant"; content: string; emotion?: Emoti
 
 const GREETING = "Hi! I'm Maya. I'm here for you — whatever you need to talk through, I'm listening. 💙";
 
+/**
+ * How many past messages travel to the model each turn. localStorage keeps 60
+ * (see the save effect), but the whole history used to go over the wire every
+ * time, so a long session grew the prompt without bound. 20 is about ten
+ * exchanges — enough for the follow-up questions Maya's persona leans on.
+ */
+const CONTEXT_WINDOW = 20;
+
+/**
+ * Build the message array for /api/friend.
+ *
+ * Three things beyond a plain slice:
+ *  - empty messages are dropped (a failed stream can leave content: "" behind,
+ *    and the Anthropic backend rejects empty text blocks)
+ *  - the window never opens on an assistant turn, because the greeting is
+ *    seeded as one and Anthropic requires the first message to be from the user
+ *  - state is never mutated: filter and slice both return new arrays
+ */
+function buildContext(history: Message[], next: string): { role: Message["role"]; content: string }[] {
+  const recent = history
+    .filter(m => m.content.trim().length > 0)
+    .slice(-CONTEXT_WINDOW);
+
+  while (recent.length > 0 && recent[0].role !== "user") recent.shift();
+
+  return [
+    ...recent.map(m => ({ role: m.role, content: m.content })),
+    { role: "user" as const, content: next },
+  ];
+}
+
 const LANGUAGES = [
   { code: "en", label: "English",    flag: "🇺🇸", ttsLang: "en-US" },
   { code: "hi", label: "हिंदी",      flag: "🇮🇳", ttsLang: "hi-IN" },
@@ -214,8 +245,7 @@ export default function FriendPage() {
     setSpeaking(false);
     setShowSubtitle(false);
 
-    const apiMsgs = messages.map(m => ({ role: m.role, content: m.content }));
-    apiMsgs.push({ role: "user", content: text });
+    const apiMsgs = buildContext(messages, text);
 
     setMessages(prev => [...prev, { role: "user", content: text }]);
     setInput("");
