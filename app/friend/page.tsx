@@ -89,6 +89,22 @@ const QUICK_REPLIES = [
   { label: "🙏 Thanks Maya",        text: "Thank you, this genuinely helped me feel better" },
 ];
 
+
+/**
+ * Drops assistant turns that are a server error page rather than a reply.
+ *
+ * Before the res.ok guard existed, a failed route's HTML was streamed in as
+ * Maya's answer and then saved. Guarding new replies does not clean what was
+ * already written, and the chat is restored on every visit — so without this
+ * anyone who hit the bug once would keep seeing a wall of markup forever.
+ */
+function sanitizeHistory(msgs: Message[]): Message[] {
+  const looksLikeErrorPage = (t: string) =>
+    /<!DOCTYPE|__next_error__|<html[\s>]|This page couldn.t load/i.test(t);
+
+  return msgs.filter(m => !(m.role === "assistant" && looksLikeErrorPage(m.content)));
+}
+
 export default function FriendPage() {
   const { user, prefs } = useApp();
   const chatKey = user ? uKey(user.id, "maya") : "aicoax_maya_guest";
@@ -131,9 +147,10 @@ export default function FriendPage() {
               content: r.content,
               emotion: r.emotion as Emotion | undefined,
             }));
-            setMessages(parsed);
-            setShowStarters(false);
-            const last = [...parsed].reverse().find(m => m.role === "assistant");
+            const clean = sanitizeHistory(parsed);
+            setMessages(clean);
+            setShowStarters(clean.length === 0);
+            const last = [...clean].reverse().find(m => m.role === "assistant");
             if (last?.emotion) setEmotion(last.emotion);
             return;
           }
@@ -142,9 +159,15 @@ export default function FriendPage() {
         const saved = localStorage.getItem(chatKey);
         if (saved) {
           const parsed: Message[] = JSON.parse(saved);
-          setMessages(parsed);
-          if (parsed.length > 0) setShowStarters(false);
-          const last = [...parsed].reverse().find(m => m.role === "assistant");
+          const clean = sanitizeHistory(parsed);
+          // Write back when anything was dropped, so it is gone for good
+          // rather than re-filtered on every load.
+          if (clean.length !== parsed.length) {
+            localStorage.setItem(chatKey, JSON.stringify(clean));
+          }
+          setMessages(clean);
+          if (clean.length > 0) setShowStarters(false);
+          const last = [...clean].reverse().find(m => m.role === "assistant");
           if (last?.emotion) setEmotion(last.emotion);
         }
       } catch {}
